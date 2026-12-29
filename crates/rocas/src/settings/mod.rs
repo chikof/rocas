@@ -41,7 +41,12 @@ pub fn run() -> Result<(), AppError> {
     let guard = Arc::clone(&watch);
     thread::spawn(move || guard.wait());
     for stream in server.listener.incoming() {
-        let stream = stream?;
+        // Out of file handles, for one: the connections that hold them time
+        // out.
+        let Ok(stream) = stream else {
+            thread::sleep(Duration::from_millis(100));
+            continue;
+        };
         let (server, watch) = (Arc::clone(&server), Arc::clone(&watch));
         thread::spawn(move || {
             server.answer(&stream, |request| {

@@ -158,6 +158,7 @@ jobs:
 
       # Installs it as a user would, then uses the icon, a rule and the settings.
       - name: Build and try the installer
+        timeout-minutes: 15
         if: runner.os == 'Windows'
         run: |
           cargo build --release --locked -p rocas -p rocas-launcher
