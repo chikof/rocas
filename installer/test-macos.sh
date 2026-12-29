@@ -94,6 +94,13 @@ await "the browser shows the settings" page
 # Drawn a moment after it has its title.
 sleep 6
 screencapture -x "$pictures/settings.png"
+# What Safari says is on the page, and a plain page to compare the picture with.
+osascript -e 'tell application "System Events" to tell process "Safari" to get value of every static text of entire contents of window 1' >"$pictures/text.txt" 2>&1 || true
+osascript -e 'tell application "System Events" to tell process "Safari" to get entire contents of window 1' >"$pictures/tree.txt" 2>&1 || true
+echo "<!doctype html><h1>A plain page</h1>" >"$box/plain.html"
+open -a Safari "$box/plain.html"
+sleep 8
+screencapture -x "$pictures/plain.png"
 choose "Rules" "Texts"
 await "the menu switches a rule off" grep -q "enabled = false" "$config"
 choose "Quit"
