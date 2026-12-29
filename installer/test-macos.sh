@@ -93,18 +93,29 @@ page() {
 await "the browser shows the settings" page
 choose "Rules" "Texts"
 await "the menu switches a rule off" grep -q "enabled = false" "$config"
+choose "Quit"
+await "the menu ends it" grep -q "Stopping rocas" "$log"
+gone() { ! launchctl print "gui/$UID/Rocas" | grep -q "state = running"; }
+await "the process is gone" gone
+await "the settings stay open" settings
+
 # The page in Safari, by its own test driver: pictures of the screen show no web
 # pages on the Macs of GitHub.
+osascript -e 'quit app "Safari"' || true
+sleep 3
 sudo safaridriver --enable
 safaridriver -p 4455 &
 driver=$!
 ROCAS_NO_BROWSER=1 "$program" --config "$config" settings >"$box/url.txt" &
-second=$!
 await "the settings have an address" grep -q http "$box/url.txt"
 url="$(sed -n "s/^Settings: //p" "$box/url.txt")"
 ask() { curl -sS --fail-with-body "http://127.0.0.1:4455/session$1" -d "$2"; }
 await "Safari can be driven" curl -s -o /dev/null http://127.0.0.1:4455/status
-session="/$(ask "" '{"capabilities":{"alwaysMatch":{"browserName":"safari"}}}' | jq -r .value.sessionId)"
+ask "" '{"capabilities":{"alwaysMatch":{"browserName":"safari"}}}' >"$box/session.json" || {
+  cat "$box/session.json"
+  exit 1
+}
+session="/$(jq -r .value.sessionId "$box/session.json")"
 ask "$session/url" "{\"url\":\"$url\"}" >/dev/null
 script() { ask "$session/execute/sync" "$(jq -n --arg s "$1" '{script:$s,args:[]}')" | jq -r .value; }
 shown() { script "return document.body.innerText" | tee "$pictures/safari.txt" | grep -q "Texts"; }
@@ -115,11 +126,3 @@ await "Safari switches the rule on and saves" on
 curl -sS "http://127.0.0.1:4455/session$session/screenshot" | jq -r .value | base64 -d >"$pictures/safari.png"
 curl -sS -X DELETE "http://127.0.0.1:4455/session$session" >/dev/null
 kill "$driver"
-# The next check is about the window that the menu opened.
-kill "$second" 2>/dev/null || true
-
-choose "Quit"
-await "the menu ends it" grep -q "Stopping rocas" "$log"
-gone() { ! launchctl print "gui/$UID/Rocas" | grep -q "state = running"; }
-await "the process is gone" gone
-await "the settings stay open" settings
