@@ -21,7 +21,17 @@ Moving, copying, renaming, trashing and deleting need no other program.
 | bsdtar, unzip, 7-Zip | `extract` of zip, 7z and rar on Linux |
 | gzip, bzip2, xz, zstd | `extract` of single compressed files |
 
-Windows 10 and later, macOS, and most Linux systems ship curl and tar. On Linux, bsdtar alone reads zip, 7z, rar and tar. Without it, rocas uses GNU tar, `unzip` or `7z`, depending on the format. On macOS, `brew install ffmpeg yt-dlp` installs the first two.
+Windows 10 and later, macOS, and most Linux systems ship curl and tar. On Linux, bsdtar alone reads zip, 7z, rar and tar. Without it, rocas uses GNU tar, `unzip` or `7z`, depending on the format.
+
+On macOS, run `brew install ffmpeg-full yt-dlp`. The plain `ffmpeg` of Homebrew cannot write WebP. Homebrew does not put `ffmpeg-full` on `PATH`, so name it in the config file:
+
+```toml
+[tools]
+ffmpeg = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+ffprobe = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
+```
+
+On an Intel Mac, the paths start with `/usr/local` instead of `/opt/homebrew`.
 
 ## Windows notes
 

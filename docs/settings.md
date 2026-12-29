@@ -61,8 +61,8 @@ A program that rocas starts at login can have a shorter `PATH` than your shell. 
 
 ```toml
 [tools]
-ffmpeg = "/opt/homebrew/bin/ffmpeg"
-ffprobe = "/opt/homebrew/bin/ffprobe"
+ffmpeg = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+ffprobe = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
 yt_dlp = "/opt/homebrew/bin/yt-dlp"
 ```
 

@@ -93,8 +93,13 @@ jobs:
       - name: Install ffmpeg
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg -y --no-progress; else brew install ffmpeg; fi
-          ffmpeg -version
+          if [ "$RUNNER_OS" = Windows ]; then
+            choco install ffmpeg -y --no-progress
+          else
+            # The plain ffmpeg cannot write WebP.
+            brew install ffmpeg-full
+            echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Install the toolchain for lints
         uses: dtolnay/rust-toolchain@master
