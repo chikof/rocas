@@ -13,7 +13,14 @@ body = """
 ### {{ group }}
 {% for commit in commits %}\
 - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}\
-{% if commit.breaking %} ⚠️ BREAKING{% endif %}
+{% if commit.breaking %} ⚠️ BREAKING\
+{% if commit.body %}{% for text in commit.body | trim | split(pat="\n\n") %}
+
+  {{ text | replace(from="\n", to=" ") }}{% endfor %}{% endif %}\
+{% if commit.breaking_description and commit.breaking_description != commit.message %}
+
+  **What breaks:** {{ commit.breaking_description | replace(from="\n", to=" ") | replace(from="docs/upgrading.md", to="[Upgrading](https://github.com/chikof/rocas/blob/main/docs/upgrading.md)") }}{% endif %}\
+{% endif %}
 
 {% endfor %}\
 {% endfor %}\n
@@ -35,14 +42,13 @@ sort_commits = "oldest"
 
 commit_parsers = [
   { message = "^chore\\(release\\)", skip = true },
+  # Nothing a user of rocas would notice.
+  { message = "^(docs?|ci|test)(\\(.*\\))?!?:", skip = true },
   { message = "^(chore|fix)\\(deps\\)", group = "Dependencies" },
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Bug Fixes" },
   { message = "^chore", group = "Chores" },
   { message = "^refactor", group = "Refactoring" },
   { message = "^perf", group = "Performance" },
-  { message = "^doc", group = "Documentation" },
-  { message = "^test", group = "Testing" },
-  { message = "^ci", group = "CI" },
   { message = ".*", group = "Miscellaneous" },
 ]
