@@ -7,7 +7,6 @@
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::ops::Range;
 
 use forgeconf::{ConfigNode, FileFormat, Table, Value};
 
@@ -47,6 +46,10 @@ pub struct Changes {
 
 /// `text` with `changes` made. The error is a sentence for the user.
 pub fn apply(text: &str, changes: &Changes) -> Result<String, String> {
+    // Some Windows editors put this mark in front.
+    if let Some(rest) = text.strip_prefix('\u{feff}') {
+        return apply(rest, changes).map(|out| format!("\u{feff}{out}"));
+    }
     let old = parse(text)?;
     let mut file = File::split(text);
     let mut wanted = old
@@ -200,6 +203,23 @@ struct Piece {
     key: Option<String>,
     /// Where its comment begins, if it has one after the value.
     comment: Option<usize>,
+    /// The comments between the lines of its value.
+    inner: Vec<String>,
+}
+
+impl Piece {
+    const fn comment(text: String) -> Self {
+        Self {
+            text,
+            key: None,
+            comment: None,
+            inner: Vec::new(),
+        }
+    }
+
+    fn is_comment(&self) -> bool {
+        self.text.trim_start().starts_with('#')
+    }
 }
 
 /// A `[header]` and what stands below it; the first block has none.
@@ -255,7 +275,13 @@ impl Block {
                     .comment
                     .map(|at| format!("  {}", piece.text[at..].trim_end()))
                     .unwrap_or_default();
-                piece.text = format!("{line}{comment}{}", self.eol);
+                // On one line, a value has no room for them.
+                let mut inner = String::new();
+                for comment in piece.inner.drain(..) {
+                    inner.push_str(&comment);
+                    inner.push_str(self.eol);
+                }
+                piece.text = format!("{inner}{line}{comment}{}", self.eol);
                 piece.comment = None;
             } else {
                 let at = self
@@ -270,9 +296,58 @@ impl Block {
                         text: format!("{line}{}", self.eol),
                         key: Some(key.to_owned()),
                         comment: None,
+                        inner: Vec::new(),
                     },
                 );
             }
+        }
+    }
+
+    /// Takes out what stands below the last key, if there is a comment in it:
+    /// headings and rules switched off by hand, which are not about this block.
+    fn take_tail(&mut self) -> Vec<Piece> {
+        let at = self
+            .body
+            .iter()
+            .rposition(|piece| piece.key.is_some())
+            .map_or(0, |last| last + 1);
+        let tail = self.body.split_off(at);
+        if tail.iter().any(Piece::is_comment) { tail } else { Vec::new() }
+    }
+
+    /// Takes every comment out of a block that is about to go.
+    fn take_comments(&mut self) -> Vec<Piece> {
+        let tail = self.take_tail();
+        let head = self
+            .head
+            .split_inclusive('\n')
+            .filter(|line| line.trim_start().starts_with('#'))
+            .map(|line| Piece::comment(line.to_owned()));
+        let mut out: Vec<Piece> = head.collect();
+        for piece in self.body.drain(..) {
+            if piece.is_comment() {
+                out.push(piece);
+                continue;
+            }
+            let after = piece
+                .comment
+                .map(|at| piece.text[at..].trim_end().to_owned());
+            out.extend(
+                piece
+                    .inner
+                    .into_iter()
+                    .chain(after)
+                    .map(|comment| Piece::comment(format!("{comment}{}", self.eol))),
+            );
+        }
+        out.extend(tail);
+        out
+    }
+
+    fn append(&mut self, pieces: Vec<Piece>) {
+        if !pieces.is_empty() {
+            self.end_line(self.body.len());
+            self.body.extend(pieces);
         }
     }
 
@@ -307,7 +382,7 @@ impl File {
         let mut blocks = vec![Block::new(Vec::new(), String::new(), eol)];
         let mut at = 0;
         while at < text.len() {
-            let (end, comment) = statement(text, at);
+            let (end, comment, inner) = statement(text, at);
             let line = &text[at..end];
             let start = line.trim_start();
             let block = blocks
@@ -333,7 +408,8 @@ impl File {
                 block.body.push(Piece {
                     text: line.to_owned(),
                     key: key_of(start),
-                    comment: comment.map(|range| range.start - at),
+                    comment: comment.map(|start| start - at),
+                    inner,
                 });
             }
             at = end;
@@ -374,6 +450,7 @@ impl File {
         &mut self.blocks[at]
     }
 
+    #[expect(clippy::too_many_lines, reason = "one pass over the rules, in order")]
     fn set_rules(&mut self, was: &[ConfigNode], rules: &[RuleEdit]) -> Result<(), String> {
         let at = self
             .blocks
@@ -400,6 +477,28 @@ impl File {
         if old.len() != was.len() {
             return Err(unsafe_edit());
         }
+        // What stands below a rule that goes stays, below the one before it.
+        let kept: BTreeSet<usize> = rules
+            .iter()
+            .filter_map(|rule| rule.from)
+            .collect();
+        // From the last one on, so that it can pass on through several that go.
+        for index in (0..old.len()).rev() {
+            if kept.contains(&index) {
+                continue;
+            }
+            let tail = old[index]
+                .last_mut()
+                .expect("a rule has its header")
+                .take_tail();
+            let before = match index.checked_sub(1) {
+                Some(before) => old[before].last_mut(),
+                None => self.blocks[..at].last_mut(),
+            };
+            before
+                .expect("the first block is always there")
+                .append(tail);
+        }
         let mut old: Vec<Option<Vec<Block>>> = old.into_iter().map(Some).collect();
         let mut new = Vec::new();
         for rule in rules {
@@ -420,12 +519,21 @@ impl File {
                 })
                 .map(|(key, _)| &**key)
                 .collect();
-            blocks.retain(|block| {
-                block
+            let mut comments = Vec::new();
+            blocks.retain_mut(|block| {
+                let stays = block
                     .path
                     .get(1)
-                    .is_none_or(|key| !changed.contains(key.as_str()))
+                    .is_none_or(|key| !changed.contains(key.as_str()));
+                if !stays {
+                    comments.extend(block.take_comments());
+                }
+                stays
             });
+            blocks
+                .last_mut()
+                .expect("the header of the rule stays")
+                .append(comments);
             blocks[0].change(table, &rule.table);
             new.push(blocks);
         }
@@ -518,8 +626,8 @@ fn unquoted(key: &str) -> String {
 }
 
 /// Where the statement that begins at `start` ends, its line ending included,
-/// and its comment after the value.
-fn statement(text: &str, start: usize) -> (usize, Option<Range<usize>>) {
+/// where the comment after its value begins, and those inside the value.
+fn statement(text: &str, start: usize) -> (usize, Option<usize>, Vec<String>) {
     let bytes = text.as_bytes();
     let blank = text[start..]
         .trim_start_matches([' ', '\t'])
@@ -527,6 +635,7 @@ fn statement(text: &str, start: usize) -> (usize, Option<Range<usize>>) {
     let mut depth = 0_usize;
     let mut at = start;
     let mut comment = None;
+    let mut inner = Vec::new();
     while at < bytes.len() {
         match bytes[at] {
             b'#' => {
@@ -534,12 +643,14 @@ fn statement(text: &str, start: usize) -> (usize, Option<Range<usize>>) {
                     .find('\n')
                     .map_or(text.len(), |n| at + n);
                 if depth == 0 && !blank {
-                    comment = Some(at..end);
+                    comment = Some(at);
+                } else if depth > 0 {
+                    inner.push(text[at..end].trim_end().to_owned());
                 }
                 at = end;
                 continue;
             },
-            b'\n' if depth == 0 => return (at + 1, comment),
+            b'\n' if depth == 0 => return (at + 1, comment, inner),
             b'[' | b'{' => depth += 1,
             b']' | b'}' => depth = depth.saturating_sub(1),
             quote @ (b'"' | b'\'') => {
@@ -550,7 +661,7 @@ fn statement(text: &str, start: usize) -> (usize, Option<Range<usize>>) {
         }
         at += 1;
     }
-    (bytes.len(), comment)
+    (bytes.len(), comment, inner)
 }
 
 /// The end of the string that begins at `at` with `quote`.
@@ -724,6 +835,57 @@ on_conflict = "rename"
             out,
             "[misc]\nauto_update = true\n\n[[rules]]\npatterns = [\"*\"]\ndestination = \"/x\""
         );
+    }
+
+    #[test]
+    fn comments_outlive_what_they_stood_in() {
+        let text = r#"[[rules]]
+name = "A"
+destination = "/a"
+
+# ===== Work files =====
+
+[[rules]]
+name = "B"
+patterns = [
+  "b*",
+  # "c*", not now
+]
+# about the action
+[[rules.actions]]
+convert = "mp4" # small
+
+# [[rules]]
+# name = "later"
+"#;
+        // A leaves, B is written anew.
+        let mut all = rules(text).split_off(1);
+        all[0]
+            .table
+            .insert("patterns".into(), ConfigNode::array(vec![ConfigNode::string("x")]));
+        all[0]
+            .table
+            .insert("actions".into(), ConfigNode::array(vec![ConfigNode::string("trash")]));
+        let out = with_rules(text, all);
+        for comment in [
+            "# ===== Work files =====",
+            "# \"c*\", not now",
+            "# about the action",
+            "# small",
+            "# [[rules]]\n# name = \"later\"",
+        ] {
+            assert_eq!(out.matches(comment).count(), 1, "{comment}: {out}");
+        }
+        let none = with_rules(text, vec![]);
+        assert!(none.contains("===== Work") && none.contains("later"), "{none}");
+    }
+
+    #[test]
+    fn a_byte_order_mark_stays_in_front() {
+        let mut all = rules(FILE);
+        all.remove(0);
+        let text = format!("\u{feff}{FILE}");
+        assert_eq!(with_rules(&text, all.clone()), format!("\u{feff}{}", with_rules(FILE, all)));
     }
 
     #[test]

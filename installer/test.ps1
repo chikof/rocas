@@ -37,11 +37,17 @@ function Tray([uint32] $message, [int] $w, [int] $l = 0) {
     if ($window -eq [IntPtr]::Zero) { throw 'rocas has no window for its icon' }
     [void] [Win]::PostMessageW($window, $message, $w, $l)
 }
+# Not -Wait: that waits for rocas too, which the installer starts.
+function Install([string] $what) {
+    $log = "$box\setup.log"
+    $process = Start-Process $Setup "/VERYSILENT /SUPPRESSMSGBOXES /LOG=`"$log`"" -PassThru
+    [void] $process.Handle # else there is no exit code
+    if (-not $process.WaitForExit(120000)) { Picture 'stuck'; Get-Content $log; throw "$what does not end" }
+    if ($process.ExitCode -ne 0) { Get-Content $log; throw "$what ended with $($process.ExitCode)" }
+}
 $command = 0x111; $icon = 0x8001; $contextMenu = 0x7B
 
-$log = "$box\setup.log"
-$code = (Start-Process $Setup "/VERYSILENT /SUPPRESSMSGBOXES /LOG=`"$log`"" -Wait -PassThru).ExitCode
-if ($code -ne 0) { Get-Content $log; throw "the installer ended with $code" }
+Install 'the installation'
 Await 'rocas runs after the installation' { Get-Process rocas -ErrorAction SilentlyContinue }
 Await 'its icon is there' { [Win]::FindWindowW('RocasTray', $state) -ne [IntPtr]::Zero }
 Check 'it starts at login without a console' ((Get-ItemProperty $run).Rocas -like '*rocasw.exe" "--config" *')
@@ -87,8 +93,7 @@ Picture 'settings'
 
 # Again over the running one, as an update.
 $before = Get-Content -Raw $config
-$code = (Start-Process $Setup "/VERYSILENT /SUPPRESSMSGBOXES /LOG=`"$log`"" -Wait -PassThru).ExitCode
-if ($code -ne 0) { Get-Content $log; throw "the update ended with $code" }
+Install 'the update'
 Await 'rocas runs after the update' { [Win]::FindWindowW('RocasTray', $state) -ne [IntPtr]::Zero }
 Check 'the update keeps the settings' ((Get-Content -Raw $config) -eq $before)
 

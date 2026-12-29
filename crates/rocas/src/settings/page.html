@@ -89,6 +89,9 @@ dialog::backdrop{background:#0008}
 "use strict";
 const token=location.hash.slice(1),$=id=>document.getElementById(id);
 let S,watcher,misc,rules,open=null,dirty=false,busy=false,serial=0;
+// Tells the other windows on this address that one closes.
+const others=new BroadcastChannel("rocas");
+others.onmessage=()=>setTimeout(()=>call("/ping",{}).catch(()=>{}),800);
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);
   for(const[k,v]of Object.entries(props)){if(k.startsWith("on"))e[k]=v;else if(k in e&&k!=="list")e[k]=v;else e.setAttribute(k,v)}
   e.append(...kids.flat().filter(k=>k!=null&&k!==false));return e};
@@ -160,11 +163,14 @@ const put=(o,k,v)=>{if(v===undefined||v===""||(Array.isArray(v)&&!v.length))dele
 
 function editor(entry){const r=entry.rule,again=()=>{changed();drawRules()};
   const kinds=h("div",{className:"chips"},S.kinds.map(k=>h("label",{title:k.extensions.join(", ")},h("input",{type:"checkbox",checked:!!r.kinds?.includes(k.name),onchange:e=>{const all=new Set(r.kinds||[]);e.target.checked?all.add(k.name):all.delete(k.name);put(r,"kinds",[...all]);changed()}}),KIND[k.name]||k.name)));
-  const d=read(r),upd=c=>{Object.assign(d,c);write(r,d);changed()};
+  const d=read(r);if(d)entry.last={...entry.last,...d};
+  const upd=c=>{Object.assign(d,c);Object.assign(entry.last,c);
+    // The steps stay as they are written when only the folder after them changes.
+    if(c.to&&(d.do==="move"||d.do==="convert"))r.destination=joined(d.to);else write(r,d);changed()};
   let steps;
   if(!d)steps=field("What to do",h("p",{className:"soft"},"This rule has steps that this page cannot show. They stay as they are. To change them, open the config file below."));
   else steps=[
-    field("What to do with it",choice(DO,d.do,v=>{const c={do:v,to:d.to||{dir:S.downloads,sub:""},original:d.original||"trash",format:d.format||"mp4",audio:false};write(r,c);again()})),
+    field("What to do with it",choice(DO,d.do,v=>{const l=entry.last;write(r,{do:v,to:l.to||{dir:S.downloads,sub:""},original:l.original||"trash",format:l.format||"mp4",audio:!!l.audio});l.do=v;again()})),
     d.do==="convert"&&field("New format",choice(Object.fromEntries(FORMATS.map(f=>[f,f])),d.format,v=>upd({format:v}))),
     d.do==="download"&&field("Fetch",choice({"":"Video or file",1:"Only the sound"},d.audio?"1":"",v=>upd({audio:!!v}))),
     d.to&&field("Folder",folder(d.to.dir,v=>upd({to:{...d.to,dir:v}}),"Folder")),
@@ -173,7 +179,7 @@ function editor(entry){const r=entry.rule,again=()=>{changed();drawRules()};
   return h("div",{className:"edit"},
     field("Name",text(r.name,v=>{put(r,"name",v)})),
     field("Which files",kinds),
-    field("Only names like these",text(r.patterns?.join(", "),v=>put(r,"patterns",list(v)),{placeholder:"invoice*.pdf, *.png"}),h("small",{className:"soft"},"* stands for anything. Leave it empty for every name.")),
+    (r.patterns||[]).some(p=>p.includes(","))?field("Only names like these",h("p",{className:"soft"},r.patterns.join("   ")+" (one has a comma in it, so change these in the config file)")):field("Only names like these",text(r.patterns?.join(", "),v=>put(r,"patterns",list(v)),{placeholder:"invoice*.pdf, *.png"}),h("small",{className:"soft"},"* stands for anything. Leave it empty for every name.")),
     field("Only after this long without a change",choice({"":"Right away","1d":"1 day","7d":"7 days","30d":"30 days","90d":"90 days",...(r.older_than&&{[r.older_than]:r.older_than})},r.older_than||"",v=>{put(r,"older_than",v);changed()})),
     steps,
     h("div",{className:"row"},h("button",{onclick:()=>{open=null;drawRules()}},"Done"),h("button",{className:"plain",onclick:()=>{rules.splice(rules.indexOf(entry),1);open=null;again()}},"Remove this rule")))}
@@ -234,7 +240,7 @@ function diff(now,was={}){const d={};for(const k of new Set([...Object.keys(now)
 // Which files a rule takes; without any of these it takes none.
 const CONDITIONS=["folders","patterns","exclude","kinds","min_size","max_size","older_than","newer_than"];
 $("save").onclick=async()=>{if(busy)return;
-  const empty=rules.find(e=>e.rule.enabled!==false&&!CONDITIONS.some(k=>e.rule[k]?.length));
+  const empty=rules.find(e=>e.rule.enabled!==false&&!CONDITIONS.some(k=>e.rule[k]!==undefined&&e.rule[k].length!==0));
   if(empty){open=empty;drawRules();$("notes").replaceChildren();note("Choose which files the rule \""+(empty.rule.name||"without a name")+"\" is for. To take every file, write * under \"Only names like these\".",true).scrollIntoView({block:"center"});$("said").textContent="Not saved";return}
   busy=true;$("save").disabled=true;$("said").textContent="Saving";
   const f=S.file||{},body={version:S.version,sections:{watcher:diff(watcher,f.watcher),misc:diff(misc,f.misc)}};
@@ -260,7 +266,7 @@ $("cancel").onclick=()=>$("pick").close();
 $("pick").onclose=()=>settled(null);
 
 setInterval(()=>call("/ping",{}).catch(()=>{}),2e4);
-addEventListener("pagehide",()=>{call("/bye",{}).catch(()=>{})});
+addEventListener("pagehide",()=>{others.postMessage(0);call("/bye",{}).catch(()=>{})});
 addEventListener("pageshow",e=>{if(e.persisted)call("/ping",{}).catch(()=>{})});
 addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
 load();
