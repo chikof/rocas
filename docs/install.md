@@ -6,15 +6,7 @@ Download [rocas-setup.exe](https://github.com/chikof/rocas/releases/latest/downl
 
 The installer is not signed, so SmartScreen may stop it. Select **More info**, then **Run anyway**.
 
-rocas then runs in the background, with an icon next to the clock. Windows may hide new icons behind the arrow there. Right-click the icon to:
-
-- pause rocas; files that arrive meanwhile are handled when it goes on
-- switch single rules on and off
-- turn starting at sign-in on or off
-- open the settings or the log
-- quit
-
-To hide the icon, set `tray = false` under `[misc]`. Uninstall rocas in the Windows settings, under **Apps**. Your rules stay in `%APPDATA%\rocas`.
+rocas then runs in the background, with [an icon](#the-icon) next to the clock. Uninstall rocas in the Windows settings, under **Apps**. Your rules stay in `%APPDATA%\rocas`.
 
 ## macOS and Linux
 
@@ -22,7 +14,19 @@ To hide the icon, set `tray = false` under `[misc]`. Uninstall rocas in the Wind
 curl -fsSL https://raw.githubusercontent.com/chikof/rocas/main/scripts/install.sh | sh
 ```
 
-The script downloads the latest release for your system, compares it with its checksum and puts it in `~/.local/bin`. Set `ROCAS_DIR` for another folder. Then run `rocas settings` to choose what rocas sorts and to start it. There is no icon on these systems yet.
+The script downloads the latest release for your system, compares it with its checksum and puts it in `~/.local/bin`. Set `ROCAS_DIR` for another folder. Then run `rocas settings` to choose what rocas sorts and to start it.
+
+## The icon
+
+On Windows and macOS, rocas shows an icon next to the clock while it runs. Windows may hide new icons behind the arrow there. Right-click the icon, or click it on macOS, to:
+
+- pause rocas; files that arrive meanwhile are handled when it goes on
+- switch single rules on and off
+- turn starting at sign-in on or off
+- open the settings or the log
+- quit
+
+To hide the icon, clear it in the settings, or set `tray = false` under `[misc]`.
 
 ## By hand
 

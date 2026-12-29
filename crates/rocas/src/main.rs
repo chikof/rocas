@@ -6,7 +6,7 @@ mod commands;
 mod logger;
 mod settings;
 mod setup;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod tray;
 mod update;
 
@@ -37,7 +37,6 @@ fn main() -> ExitCode {
     })
 }
 
-#[expect(clippy::too_many_lines, reason = "the start of the program, in order")]
 fn run(args: Args) -> Result<ExitCode, AppError> {
     let config_file = args
         .config
@@ -118,20 +117,13 @@ fn run(args: Args) -> Result<ExitCode, AppError> {
     let Some(command) = args.command else {
         start_log(&config.misc, true)?;
         log_early();
-        // Logged, not returned: on Windows nobody sees the console, so the
-        // log file has to say why rocas stopped.
-        return Ok(match run_daemon(config, plan, loader, args.boot) {
-            Ok(()) => ExitCode::SUCCESS,
-            // Autostart is toggled, which is what `--boot` was asked for.
-            Err(AppError::AlreadyRunning(_)) if args.boot => {
-                log::info!("rocas is already running and goes on");
-                ExitCode::SUCCESS
-            },
-            Err(error) => {
-                log::error!("{error}");
-                ExitCode::FAILURE
-            },
-        });
+        let daemon = move || daemon_ended_well(config, plan, loader, args.boot);
+        // There the icon needs this thread.
+        #[cfg(target_os = "macos")]
+        let ok = rocas_system::tray::beside(daemon);
+        #[cfg(not(target_os = "macos"))]
+        let ok = daemon();
+        return Ok(if ok { ExitCode::SUCCESS } else { ExitCode::FAILURE });
     };
     // On the defaults these would judge, or move files by, rules nobody wrote.
     if matches!(command, Command::Apply { .. } | Command::Check)
@@ -168,6 +160,29 @@ fn refuse_config(error: &forgeconf::ConfigError, daemon: bool) -> ExitCode {
     ExitCode::from(2)
 }
 
+/// Runs the daemon to its end. What went wrong is logged, not returned: on
+/// Windows nobody sees the console, so the log file has to say why rocas
+/// stopped.
+fn daemon_ended_well(
+    config: Config,
+    plan: Result<Plan, String>,
+    loader: forgeconf::Loader<Config>,
+    boot: bool,
+) -> bool {
+    match run_daemon(config, plan, loader, boot) {
+        Ok(()) => true,
+        // Autostart is toggled, which is what `--boot` was asked for.
+        Err(AppError::AlreadyRunning(_)) if boot => {
+            log::info!("rocas is already running and goes on");
+            true
+        },
+        Err(error) => {
+            log::error!("{error}");
+            false
+        },
+    }
+}
+
 fn run_daemon(
     config: Config,
     plan: Result<Plan, String>,
@@ -190,7 +205,7 @@ fn run_daemon(
             let control = daemon.control.clone();
             update::spawn(misc.auto_update, &daemon.config.tools, move |exe| control.restart(exe));
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         tray::start(daemon.control, misc);
     });
     #[cfg(windows)]

@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::{fs, io};
 
 use forgeconf::{ConfigNode, FileFormat};
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 use rocas_engine::config::edit::RuleEdit;
 use rocas_engine::config::edit::{self, Changes};
 use rocas_engine::config::{self, Config};
 use rocas_engine::plan::Plan;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 use rocas_engine::rule;
 use rocas_system::files::write_atomically;
 
@@ -60,7 +60,7 @@ impl Stored {
     }
 
     /// The name of every rule, and whether it is on.
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "macos", test))]
     pub fn rules(&self) -> Result<Vec<(String, bool)>, String> {
         let config = load(&self.text)?;
         Ok(config
@@ -78,7 +78,7 @@ impl Stored {
     }
 
     /// Switches the rule at `index` on or off.
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "macos", test))]
     pub fn switch_rule(&self, index: usize, on: bool) -> Result<Self, String> {
         let tree = self.tree()?;
         let mut rules: Vec<RuleEdit> = tree

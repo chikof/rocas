@@ -1,6 +1,5 @@
-//! What the icon in the notification area offers.
+//! What the icon next to the clock offers.
 
-use std::os::windows::process::CommandExt as _;
 use std::path::PathBuf;
 use std::process::Command;
 use std::{env, thread};
@@ -9,7 +8,6 @@ use rocas_engine::config::MiscConfig;
 use rocas_engine::daemon::Control;
 use rocas_system::tray::{self, Item, Tray};
 use rocas_system::{autostart, open, paths};
-use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
 use crate::settings::store::Stored;
 
@@ -40,8 +38,16 @@ pub fn start(control: Control, misc: &MiscConfig) {
         rules: Vec::new(),
         log: misc.log_path(),
     };
-    if let Err(error) = tray::spawn(&misc.state_dir(), misc.tray, Box::new(icon)) {
-        log::warn!("Cannot show the icon in the notification area: {error}");
+    #[cfg(windows)]
+    let shown = tray::spawn(&misc.state_dir(), misc.tray, Box::new(icon));
+    #[cfg(target_os = "macos")]
+    let shown = if misc.tray {
+        tray::start(include_bytes!("../assets/roquita.png"), Box::new(icon))
+    } else {
+        Ok(())
+    };
+    if let Err(error) = shown {
+        log::warn!("Cannot show the icon next to the clock: {error}");
     }
 }
 
@@ -72,6 +78,10 @@ impl Icon {
 impl Tray for Icon {
     fn tip(&self) -> String {
         if self.paused { "Rocas (paused)".into() } else { "Rocas".into() }
+    }
+
+    fn paused(&self) -> bool {
+        self.paused
     }
 
     fn menu(&mut self) -> Vec<Item> {
@@ -117,12 +127,20 @@ impl Tray for Icon {
             SETTINGS => {
                 let mut child = env::current_exe()
                     .and_then(|exe| {
-                        Command::new(exe)
+                        let mut command = Command::new(exe);
+                        command
                             .arg("--config")
                             .arg(paths::config_file())
-                            .arg("settings")
-                            .creation_flags(CREATE_NO_WINDOW)
-                            .spawn()
+                            .arg("settings");
+                        #[cfg(windows)]
+                        {
+                            use std::os::windows::process::CommandExt as _;
+
+                            use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+
+                            command.creation_flags(CREATE_NO_WINDOW);
+                        }
+                        command.spawn()
                     })
                     .map_err(|error| format!("Cannot open the settings: {error}"))?;
                 thread::spawn(move || child.wait());

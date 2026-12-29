@@ -43,7 +43,7 @@ This one needs ffmpeg. More to copy: [save links as mp3](docs/recipes.md#save-li
 curl -fsSL https://raw.githubusercontent.com/chikof/rocas/main/scripts/install.sh | sh
 ```
 
-Then run `rocas settings`. [Install](docs/install.md) has the details, and [Nix](docs/nix.md) is for NixOS and Home Manager.
+Then run `rocas settings`. On macOS, rocas shows the same icon in the menu bar. [Install](docs/install.md) has the details, and [Nix](docs/nix.md) is for NixOS and Home Manager.
 
 Prefer the terminal?
 

@@ -18,7 +18,7 @@ Each crate uses only the ones above it.
 | `crates/rocas` | The program: flags, commands, setup wizard, settings window, icon menu, log and updates |
 | `crates/rocas-launcher` | `rocasw.exe`, which starts rocas on Windows without a console window |
 
-`installer/` holds the Windows installer. CI installs, uses and removes it with `installer/test.ps1` and keeps pictures of the menu and the settings.
+`installer/` holds the Windows installer. CI installs, uses and removes it with `installer/test.ps1`, uses the icon on macOS with `installer/test-macos.sh`, and keeps pictures of the menu and the settings.
 
 ## Adding an action
 

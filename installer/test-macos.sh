@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Starts rocas as a login does and uses its icon the way a person would. For a
+# Mac nobody works on, such as in CI: it changes the user's own rocas.
+#   installer/test-macos.sh PROGRAM FOLDER_FOR_PICTURES
+set -euo pipefail
+program="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+mkdir -p "$2"
+pictures="$(cd "$2" && pwd)"
+box="$(mktemp -d)"
+mkdir "$box/in" "$box/out"
+config="$box/rocas.toml"
+log="$box/rocas.log"
+agent="$HOME/Library/LaunchAgents/Rocas.plist"
+
+finish() {
+  local code=$?
+  screencapture -x "$pictures/end.png" || true
+  [[ $code -eq 0 ]] || cat "$log" || true
+  launchctl bootout "gui/$UID/Rocas" 2>/dev/null || true
+  rm -rf "$box" "$agent"
+}
+trap finish EXIT
+
+await() {
+  local what="$1"
+  shift
+  for _ in $(seq 100); do
+    if "$@" 2>/dev/null; then
+      echo "ok: $what"
+      return
+    fi
+    sleep 0.2
+  done
+  echo "timed out: $what" >&2
+  exit 1
+}
+# Clicks a line of the menu, or one of its submenu.
+choose() {
+  local line="menu item \"$1\" of menu 1 of icon"
+  [[ $# -eq 1 ]] || line="menu item \"$2\" of menu 1 of $line"
+  osascript >/dev/null <<SCRIPT
+tell application "System Events" to tell process "rocas"
+  set icon to menu bar item 1 of menu bar 2
+  ignoring application responses
+    click icon
+  end ignoring
+  delay 1
+  do shell script "screencapture -x '$pictures/menu.png'"
+  click $line
+end tell
+SCRIPT
+}
+
+cat >"$config" <<TOML
+[watcher]
+watch_paths = ["$box/in"]
+settle_ms = 200
+[misc]
+check_for_updates = false
+[[rules]]
+name = "Texts"
+patterns = ["*.txt"]
+destination = "$box/out"
+TOML
+"$program" --config "$config" autostart on
+launchctl bootstrap "gui/$UID" "$agent"
+await "it runs after a login" grep -q "Watching" "$log"
+echo x >"$box/in/one.txt"
+await "a file is moved" test -e "$box/out/one.txt"
+
+choose "Pause"
+await "the menu pauses it" grep -q "Paused" "$log"
+echo x >"$box/in/two.txt"
+sleep 2
+test -e "$box/in/two.txt" && echo "ok: a pause holds files back"
+choose "Pause"
+await "it goes on after the pause" test -e "$box/out/two.txt"
+choose "Rules" "Texts"
+await "the menu switches a rule off" grep -q "enabled = false" "$config"
+choose "Quit"
+await "the menu ends it" grep -q "Stopping rocas" "$log"
+gone() { ! pgrep -x rocas >/dev/null; }
+await "the process is gone" gone

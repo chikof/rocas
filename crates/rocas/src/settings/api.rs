@@ -133,6 +133,7 @@ fn state() -> Result<ConfigNode, String> {
         ("version", string(stored.version())),
         ("app", string(env!("CARGO_PKG_VERSION"))),
         ("windows", boolean(cfg!(windows))),
+        ("icon", boolean(cfg!(any(windows, target_os = "macos")))),
         ("updates", boolean(cfg!(feature = "self-update"))),
         ("file", file),
         // The page can still mend rules that do not compile, not broken TOML.
