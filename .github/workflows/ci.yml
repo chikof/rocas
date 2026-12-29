@@ -165,11 +165,17 @@ jobs:
           ./installer/build.ps1 -X64 target/release -Arm64 target/release
           ./installer/test.ps1 -Setup target/installer/rocas-setup.exe -Pictures target/pictures
 
+      # Started at login, then used by its icon, by the clicks of a person.
+      - name: Try the icon in the menu bar
+        timeout-minutes: 5
+        if: runner.os == 'macOS'
+        run: installer/test-macos.sh target/release/rocas target/pictures
+
       - name: Keep the pictures of the test
-        if: always() && runner.os == 'Windows'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: installer-pictures
+          name: pictures-${{ matrix.os }}
           path: target/pictures
           if-no-files-found: ignore
 

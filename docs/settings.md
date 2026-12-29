@@ -2,7 +2,7 @@
 
 ## The settings window
 
-`rocas settings`, or the icon next to the clock on Windows, opens a page to change the folders, the rules and the common options. It writes the config file described below and changes only what you changed there, so your comments stay. Rules with steps that the page cannot show stay as they are.
+`rocas settings`, or the icon next to the clock on Windows and macOS, opens a page to change the folders, the rules and the common options. It writes the config file described below and changes only what you changed there, so your comments stay. Rules with steps that the page cannot show stay as they are.
 
 The page is served by rocas on your computer and reachable only from it. It ends when you close it.
 
@@ -40,7 +40,7 @@ scan_on_start = false             # also handle files already there at startup
 [misc]
 on_conflict = "rename"            # "rename", "skip" or "overwrite"
 reload = true                     # reload this file when it changes
-tray = true                       # the icon next to the clock, on Windows
+tray = true                       # the icon next to the clock, on Windows and macOS
 workers = 1                       # conversions, downloads and programs that run at once
 log_level = "info"                # "trace", "debug", "info", "warn" or "error"
 # log_file = "~/rocas.log"        # default: rocas.log in state_dir

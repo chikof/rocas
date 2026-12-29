@@ -91,7 +91,7 @@ pub struct MiscConfig {
     /// defaults to the directory of the config file
     pub state_dir: Option<PathBuf>,
 
-    /// Show an icon in the notification area; only on Windows
+    /// Show an icon next to the clock; only on Windows and macOS
     #[config(default = true)]
     pub tray: bool,
 

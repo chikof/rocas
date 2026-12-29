@@ -74,6 +74,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WNDCLASSW,
 };
 
+use super::{Item, Tray};
+
 const CLASS: &str = "RocasTray";
 const WM_ICON: u32 = WM_APP + 1;
 const WM_REMOVE: u32 = WM_APP + 2;
@@ -81,39 +83,6 @@ const WM_REMOVE: u32 = WM_APP + 2;
 const NIN_KEYSELECT: u32 = NIN_SELECT + 1;
 /// How long a session that ends waits for the daemon.
 const GOODBYE: Duration = Duration::from_secs(4);
-
-/// One line of the menu.
-pub enum Item {
-    /// Only text.
-    Label(String),
-    /// The first one is what a click on the icon does.
-    Button {
-        id: u16,
-        text: String,
-    },
-    Check {
-        id: u16,
-        text: String,
-        on: bool,
-    },
-    Menu {
-        text: String,
-        items: Vec<Self>,
-    },
-    Line,
-}
-
-/// What the icon shows and does. Everything is called on the icon's thread.
-pub trait Tray: Send {
-    /// Shown when the mouse rests on the icon.
-    fn tip(&self) -> String;
-    /// The menu, asked for each time it opens.
-    fn menu(&mut self) -> Vec<Item>;
-    /// A line was chosen. The error is shown to the user.
-    fn click(&mut self, id: u16) -> Result<(), String>;
-    /// The user, another rocas or the end of the session wants rocas to stop.
-    fn quit(&mut self);
-}
 
 struct State {
     /// `None` while one of its methods runs.
@@ -461,6 +430,10 @@ mod tests {
     impl Tray for Fake {
         fn tip(&self) -> String {
             "é".repeat(500)
+        }
+
+        fn paused(&self) -> bool {
+            false
         }
 
         fn menu(&mut self) -> Vec<Item> {

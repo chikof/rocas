@@ -13,5 +13,5 @@ pub mod process;
 pub mod signals;
 pub mod stat;
 pub mod trash;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 pub mod tray;

@@ -219,7 +219,7 @@ function drawOptions(){
     check(watcher,"scan_on_start",false,"Sort the files that are already there","Each time Rocas starts. Otherwise it only handles new files."),
     h("div",{className:"line"},h("span",{},"If a file with that name exists"),choice({rename:"Keep both",skip:"Leave the new file where it is",overwrite:"Replace the old file"},misc.on_conflict||"rename",v=>{put(misc,"on_conflict",v==="rename"?undefined:v);changed()})),
     S.updates&&check(misc,"auto_update",false,"Update Rocas by itself"),
-    S.windows&&check(misc,"tray",true,"Show the icon next to the clock","Applies the next time Rocas starts.")].filter(Boolean))}
+    S.icon&&check(misc,"tray",true,S.windows?"Show the icon next to the clock":"Show the icon in the menu bar","Applies the next time Rocas starts.")].filter(Boolean))}
 
 function note(message,bad,...more){const n=h("div",{className:"note"+(bad?" bad":"")},message,...more);$("notes").append(n);return n}
 function show(state){S=state;const f=S.file||{};
