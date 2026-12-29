@@ -1,6 +1,14 @@
 [workspace]
-resolver = "2"
-members = ["rocas"]
+# 3: `cargo update` leaves out versions that need a newer Rust than rust-version.
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/rocas"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
 
 [workspace.lints.rust]
 future_incompatible = "warn"
@@ -10,6 +18,11 @@ nonstandard_style = "deny"
 all = { level = "deny", priority = 10 }
 redundant_clone = { level = "deny", priority = 9 }
 pedantic = { level = "warn", priority = 3 }
+# For the public API of published libraries; these crates are only ever used by
+# each other.
+missing_errors_doc = { level = "allow", priority = 11 }
+missing_panics_doc = { level = "allow", priority = 11 }
+must_use_candidate = { level = "allow", priority = 11 }
 
 [profile.release]
 opt-level = "z"
@@ -19,4 +32,15 @@ strip = true
 panic = "abort"
 
 [workspace.dependencies]
+rocas-actions = { path = "crates/rocas-actions" }
+rocas-engine = { path = "crates/rocas-engine" }
+rocas-system = { path = "crates/rocas-system" }
+
+crossterm = { version = "0.29", default-features = false }
+dirs = "7.0.0"
+forgeconf = "1.3"
+libc = "0.2.182"
 log = { version = "0.4.29", features = ["std"] }
+notify = "9"
+signal-hook = { version = "0.3", default-features = false, features = ["iterator"] }
+windows-sys = "0.101"
