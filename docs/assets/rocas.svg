@@ -22,6 +22,13 @@
     @keyframes out3{0%,79.38%{opacity:0;transform:translate(-314px,-75px) scale(.35);animation-timing-function:ease-out}79.69%{opacity:1;transform:translate(-314px,-75px) scale(.35);animation-timing-function:ease-out}85%,95.63%{opacity:1;transform:none}98.75%,100%{opacity:0;transform:none}}
     @keyframes rule3{0%,67.5%{opacity:0}68.75%,87.5%{opacity:1}88.75%,100%{opacity:0}}
     .in3{animation:in3 16s infinite}.out3{animation:out3 16s infinite}.rule3{animation:rule3 16s infinite}
+    .lid{opacity:0}
+    @keyframes left{0%{opacity:0}28.57%{opacity:1}57.14%{opacity:0}100%{opacity:0}}
+    .left{animation:left 0.84s step-end infinite}
+    @keyframes half{0%{opacity:0}14.29%{opacity:1}42.86%{opacity:0}71.43%{opacity:1}85.71%{opacity:0}100%{opacity:0}}
+    .half{animation:half 0.84s step-end infinite}
+    @keyframes shut{0%{opacity:0}42.86%{opacity:1}71.43%{opacity:0}100%{opacity:0}}
+    .shut{animation:shut 0.84s step-end infinite}
     @media (prefers-reduced-motion:reduce){*{animation:none!important}.rule1{opacity:1}}
   </style>
   <rect x=".5" y=".5" width="879" height="383" rx="12" fill="#1c2128" stroke="#373e47"/>
@@ -50,6 +57,9 @@
       <path fill="#808080" d="M4 20h5v1h-5zM10 20h10v1h-10zM22 20h5v1h-5zM4 21h4v1h-4zM12 21h7v1h-7zM23 21h5v1h-5zM3 22h4v1h-4zM13 22h5v1h-5zM24 22h4v1h-4zM2 23h5v1h-5zM13 23h5v1h-5zM25 23h4v1h-4zM2 24h6v1h-6zM12 24h6v1h-6zM24 24h6v1h-6zM2 25h3v1h-3zM7 25h2v1h-2zM11 25h8v1h-8zM23 25h2v1h-2zM27 25h2v1h-2zM3 26h2v1h-2zM7 26h7v1h-7zM16 26h5v1h-5zM22 26h3v1h-3zM27 26h2v1h-2zM4 27h23v1h-23z"/>
       <path fill="#d0d0d0" d="M9 21h1v1h-1zM20 21h2v1h-2zM8 22h4v1h-4zM19 22h4v1h-4zM11 23h1v1h-1zM20 23h4v1h-4z"/>
       <path fill="#909090" d="M5 25h2v1h-2zM25 25h2v1h-2zM5 26h2v1h-2zM25 26h2v1h-2z"/>
+      <g class="lid left"><path fill="#808080" d="M7 20h6v6h-6z"/><path d="M7 23h1v1h-1zM12 23h1v1h-1zM8 24h4v1h-4z"/></g>
+      <g class="lid half"><path fill="#808080" d="M18 20h6v2h-6z"/><path d="M18 22h6v1h-6z"/></g>
+      <g class="lid shut"><path fill="#808080" d="M18 20h7v7h-7z"/><path d="M18 23h1v1h-1zM23 23h1v1h-1zM19 24h4v1h-4z"/></g>
   </g></g>
   <g class="rule rule0"><text x="40" y="318"><tspan class="k">kinds</tspan> = [<tspan class="s">"document"</tspan>]</text><text x="40" y="338"><tspan class="k">destination</tspan> = <tspan class="s">"~/Documents"</tspan></text></g>
   <g class="rule rule1"><text x="40" y="318"><tspan class="k">kinds</tspan> = [<tspan class="s">"video"</tspan>]</text><text x="40" y="338"><tspan class="k">actions</tspan> = [{ convert = { to = <tspan class="s">"mp4"</tspan>, original = <tspan class="s">"trash"</tspan> } }]</text><text x="40" y="358"><tspan class="k">destination</tspan> = <tspan class="s">"~/Videos"</tspan></text></g>
