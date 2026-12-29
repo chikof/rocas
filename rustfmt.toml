@@ -21,7 +21,7 @@ imports_layout = "HorizontalVertical"
 
 # Wrapping & line breaking
 wrap_comments = true
-format_strings = true
+format_strings = false
 match_arm_leading_pipes = "Preserve"
 match_block_trailing_comma = true
 trailing_comma = "Vertical"

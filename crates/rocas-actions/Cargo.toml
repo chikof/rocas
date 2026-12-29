@@ -1,0 +1,17 @@
+[package]
+name = "rocas-actions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+forgeconf.workspace = true
+log.workspace = true
+rocas-system.workspace = true
+
+[dev-dependencies]
+dirs.workspace = true

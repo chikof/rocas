@@ -11,6 +11,7 @@
 { self }:
 {
   config,
+  options,
   lib,
   pkgs,
   ...
@@ -19,52 +20,86 @@
 let
   cfg = config.services.rocas;
 
-  rocasPkg = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  common = import ./common.nix {
+    inherit
+      lib
+      pkgs
+      self
+      cfg
+      ;
+    opt = options.services.rocas;
+    watchPath = {
+      default = "/home/${cfg.user}/Downloads";
+      defaultText = lib.literalExpression ''"/home/''${config.services.rocas.user}/Downloads"'';
+      description = ''
+        Directory to watch. null lets rocas pick the Downloads directory
+        of the service user.
+      '';
+    };
+    logFile = {
+      default = "/var/lib/rocas/rocas.log";
+      description = ''
+        Path to the log file. The default lives in the service's state
+        directory; null puts rocas.log in misc.stateDir.
+      '';
+    };
+    stateDir = {
+      default = "/var/lib/rocas";
+      description = ''
+        Where rocas keeps its lock and the list of handled files. null falls
+        back to the directory of the config file, which is read-only here.
+      '';
+    };
+  };
 
-  tomlFormat = pkgs.formats.toml { };
-  configFile = tomlFormat.generate "rocas.toml" (
-    lib.filterAttrsRecursive (_: v: v != null) {
-      watcher = {
-        watch_path = cfg.watcher.watchPath;
-        watch_paths = cfg.watcher.watchPaths;
-        recursive = cfg.watcher.recursive;
-        max_depth = cfg.watcher.maxDepth;
-        poll = cfg.watcher.poll;
-        interval_millis = cfg.watcher.intervalMillis;
-        debounce_ms = cfg.watcher.debounceMs;
-        rename_timeout_ms = cfg.watcher.renameTimeoutMs;
-        settle_ms = cfg.watcher.settleMs;
-        max_wait_secs = cfg.watcher.maxWaitSecs;
-        ignore = cfg.watcher.ignore;
-        scan_on_start = cfg.watcher.scanOnStart;
-      };
-      misc = {
-        check_for_updates = cfg.misc.checkForUpdates;
-        auto_update = cfg.misc.autoUpdate;
-        log_level = cfg.misc.logLevel;
-        log_file = cfg.misc.logFile;
-        log_max_size_mb = cfg.misc.logMaxSizeMb;
-        log_keep_files = cfg.misc.logKeepFiles;
-        on_conflict = cfg.misc.onConflict;
-        reload = cfg.misc.reload;
-      };
-      rules = map (r: {
-        patterns = r.patterns;
-        destination = r.destination;
-      }) cfg.rules;
-    }
+  # Folders that move, copy, extract and download actions name.
+  actionTargets =
+    rule:
+    lib.concatMap (
+      action:
+      lib.optionals (builtins.isAttrs action) (
+        map (step: if builtins.isString step then step else step.to or null) (
+          builtins.attrValues (
+            builtins.intersectAttrs {
+              move = null;
+              copy = null;
+              extract = null;
+              download = null;
+            } action
+          )
+        )
+      )
+    ) (rule.actions or [ ]);
+
+  # The part of an absolute path that is the same for every file.
+  fixedPart =
+    path:
+    if lib.hasInfix "{" path then
+      builtins.head (builtins.match "(.*)/[^/]*" (builtins.head (lib.splitString "{" path)))
+    else
+      path;
+
+  configured =
+    cfg.watcher.watchPaths
+    ++ [
+      cfg.watcher.watchPath
+      cfg.download.folder
+      cfg.misc.stateDir
+    ]
+    ++ lib.concatMap (
+      rule: (rule.folders or [ ]) ++ [ rule.destination ] ++ actionTargets rule
+    ) cfg.rules
+    ++ cfg.extraWritePaths;
+
+  # Relative and `~` paths are unknown here. "/" would undo ProtectSystem.
+  writePaths = lib.unique (
+    lib.filter (path: path != "" && path != "/") (
+      map fixedPart (lib.filter (path: path != null && lib.hasPrefix "/" path) configured)
+    )
   );
 in
 {
-  options.services.rocas = {
-    enable = lib.mkEnableOption "rocas file organizer";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = rocasPkg;
-      description = "The rocas package to use.";
-    };
-
+  options.services.rocas = common.options // {
     user = lib.mkOption {
       type = lib.types.str;
       default = "rocas";
@@ -77,189 +112,21 @@ in
       description = "Group under which rocas runs.";
     };
 
-    watcher = {
-      watchPath = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = "/home/${cfg.user}/Downloads";
-        defaultText = lib.literalExpression ''"/home/''${config.services.rocas.user}/Downloads"'';
-        description = ''
-          Directory to watch. null lets rocas pick the Downloads directory
-          of the service user.
-        '';
-      };
-      watchPaths = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = ''
-          Additional directories to watch simultaneously. When non-empty,
-          takes precedence over watchPath. All paths share the same
-          recursive, maxDepth, and timing settings.
-        '';
-      };
-      recursive = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Watch subdirectories recursively.";
-      };
-      maxDepth = lib.mkOption {
-        type = lib.types.nullOr lib.types.int;
-        default = null;
-        description = "Maximum recursion depth (null = unlimited).";
-      };
-      poll = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = ''
-          Poll for changes instead of using OS notifications. Turn this on
-          for network drives, where the OS does not report changes.
-        '';
-      };
-      intervalMillis = lib.mkOption {
-        type = lib.types.int;
-        default = 1000;
-        description = "Polling interval in milliseconds. Only used when poll is true.";
-      };
-      debounceMs = lib.mkOption {
-        type = lib.types.int;
-        default = 50;
-        description = ''
-          Events within this window (ms) for the same path are collapsed
-          into one. Increase on slow network drives or when batch copy
-          tools fire many rapid events.
-        '';
-      };
-      renameTimeoutMs = lib.mkOption {
-        type = lib.types.int;
-        default = 50;
-        description = ''
-          How long to wait (ms) for a rename "To" counterpart before
-          treating the "From" as a plain delete.
-        '';
-      };
-      settleMs = lib.mkOption {
-        type = lib.types.int;
-        default = 1000;
-        description = ''
-          Move a file once its size and modification time have been
-          unchanged for this long (ms).
-        '';
-      };
-      maxWaitSecs = lib.mkOption {
-        type = lib.types.int;
-        default = 300;
-        description = ''
-          Move a file anyway after waiting this long (s) for it to settle.
-          A warning is logged when this limit is hit.
-        '';
-      };
-      ignore = lib.mkOption {
-        type = lib.types.nullOr (lib.types.listOf lib.types.str);
-        default = null;
-        example = [
-          "*.part"
-          "*.crdownload"
-        ];
-        description = ''
-          Filename globs that are never moved. null keeps rocas's built-in
-          list (`*.part`, `*.crdownload`, `*.download`, `*.partial`,
-          `*.tmp`, `*.opdownload`, `.~lock.*`); a list replaces it.
-        '';
-      };
-      scanOnStart = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Organize files already present in the watched directories at startup.";
-      };
-    };
-
-    misc = {
-      checkForUpdates = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "No-op in Nix-managed installs — update via your flake instead.";
-      };
-      autoUpdate = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "No-op in Nix-managed installs — update via your flake instead.";
-      };
-      logLevel = lib.mkOption {
-        type = lib.types.enum [
-          "trace"
-          "debug"
-          "info"
-          "warn"
-          "error"
-        ];
-        default = "info";
-        description = "Log verbosity.";
-      };
-      logFile = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = "/var/lib/rocas/rocas.log";
-        description = ''
-          Path to the log file. The default lives in the service's state
-          directory; null falls back to rocas's own default, which is
-          read-only under this module's hardening.
-        '';
-      };
-      logMaxSizeMb = lib.mkOption {
-        type = lib.types.int;
-        default = 10;
-        description = "Rotate the log file when it exceeds this size in megabytes. 0 disables rotation.";
-      };
-      logKeepFiles = lib.mkOption {
-        type = lib.types.int;
-        default = 3;
-        description = "Number of rotated log files to keep alongside the active log.";
-      };
-      onConflict = lib.mkOption {
-        type = lib.types.enum [
-          "rename"
-          "skip"
-          "overwrite"
-        ];
-        default = "rename";
-        description = ''
-          What to do when the destination already has a file with that
-          name: `rename` keeps both ("name (1).ext"), `skip` leaves the
-          incoming file where it is, `overwrite` replaces the existing file.
-        '';
-      };
-      reload = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Reload rocas.toml when it changes.";
-      };
-    };
-
-    rules = lib.mkOption {
-      type = lib.types.listOf (
-        lib.types.submodule {
-          options = {
-            patterns = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              description = "Glob patterns to match.";
-            };
-            destination = lib.mkOption {
-              type = lib.types.str;
-              description = "Destination directory.";
-            };
-          };
-        }
-      );
+    extraWritePaths = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
       default = [ ];
-      description = "File matching rules.";
-      example = lib.literalExpression ''
-        [
-          { patterns = [ "*.pdf" ]; destination = "/home/alice/Documents"; }
-          { patterns = [ "*.jpg" "*.png" ]; destination = "/home/alice/Pictures"; }
-        ]
+      description = ''
+        Folders the service may write to besides those the configuration
+        names, for example what a `run` action changes. The service cannot
+        create a folder that is missing when it starts, unless its parent is
+        writable.
       '';
     };
   };
 
   config = lib.mkIf cfg.enable {
+    inherit (common) warnings;
+
     users.users.${cfg.user} = lib.mkIf (cfg.user == "rocas") {
       isSystemUser = true;
       group = cfg.group;
@@ -269,15 +136,16 @@ in
 
     # rocas reads $XDG_CONFIG_HOME/rocas/rocas.toml, so the service points
     # XDG_CONFIG_HOME at /etc.
-    environment.etc."rocas/rocas.toml".source = configFile;
+    environment.etc."rocas/rocas.toml".source = common.configFile;
 
     systemd.services.rocas = {
       description = "rocas file organizer";
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
-      restartTriggers = [ configFile ];
+      restartTriggers = [ common.configFile ];
 
       environment.XDG_CONFIG_HOME = "/etc";
+      path = cfg.extraPackages;
 
       serviceConfig = {
         ExecStart = "${cfg.package}/bin/rocas";
@@ -290,10 +158,11 @@ in
         NoNewPrivileges = true;
         ProtectSystem = "strict";
         ProtectHome = "read-only";
-        ReadWritePaths =
-          cfg.watcher.watchPaths
-          ++ lib.optional (cfg.watcher.watchPath != null) cfg.watcher.watchPath
-          ++ (map (r: r.destination) cfg.rules);
+        # "-": a missing folder must not stop the service from starting.
+        # Quoted and %-escaped, as systemd splits on spaces and expands %.
+        ReadWritePaths = map (
+          path: builtins.toJSON "-${lib.replaceStrings [ "%" ] [ "%%" ] path}"
+        ) writePaths;
         PrivateTmp = true;
       };
     };

@@ -3,14 +3,20 @@
 { craneLib, ... }:
 
 let
-  cargoMeta = craneLib.crateNameFromCargoToml { cargoToml = ../rocas/Cargo.toml; };
+  # crane does not follow `version.workspace = true`.
+  inherit ((builtins.fromTOML (builtins.readFile ../Cargo.toml)).workspace.package) version;
 
   commonArgs = {
-    inherit (cargoMeta) pname version;
+    pname = "rocas";
+    inherit version;
     src = craneLib.cleanCargoSource ../.;
     strictDeps = true;
     # Self-update is off: nix manages updates, and it is most of the binary.
-    cargoExtraArgs = "--locked -p rocas --no-default-features";
+    cargoExtraArgs = "--locked --no-default-features";
+    cargoTestExtraArgs = "--workspace";
+    # All tests stay on: a writable HOME is the only thing the sandbox lacks
+    # for them, which is less than splitting off the end-to-end tests.
+    preCheck = "export HOME=$TMPDIR";
   };
 in
 craneLib.buildPackage commonArgs

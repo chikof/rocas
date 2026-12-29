@@ -4,7 +4,7 @@
   ...
 }: let
   # Kept off PATH so it never shadows the nightly toolchain; the msrv check uses it.
-  msrvToolchain = (inputs.rust-overlay.lib.mkRustBin {} pkgs).stable."1.88.0".minimal;
+  msrvToolchain = (inputs.rust-overlay.lib.mkRustBin {} pkgs).stable."1.91.0".minimal;
 in {
   languages.rust = {
     enable = true;
@@ -15,9 +15,8 @@ in {
 
   packages = [
     pkgs.git
-    pkgs.openssl
-    pkgs.pkg-config
-    pkgs.cargo-release
+    pkgs.ffmpeg-headless
+    pkgs.yt-dlp
     pkgs.git-cliff
     pkgs.imagemagick
     pkgs.shellcheck
@@ -32,11 +31,6 @@ in {
   env = {
     LAZYVIM_RUST_DIAGNOSTICS = "bacon-ls";
     ROCAS_MSRV_TOOLCHAIN = "${msrvToolchain}";
-    OPENSSL_DIR = "${pkgs.openssl.dev}";
-    OPENSSL_LIB_DIR = "${pkgs.openssl.out}/lib";
-    OPENSSL_INCLUDE_DIR = "${pkgs.openssl.dev}/include";
-    PKG_CONFIG_PATH = "${pkgs.openssl.dev}/lib/pkgconfig";
-    LD_LIBRARY_PATH = "${pkgs.openssl.out}/lib";
   };
 
   # scripts/check.sh is the single gate.
