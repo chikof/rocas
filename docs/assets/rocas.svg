@@ -23,12 +23,12 @@
     @keyframes rule3{0%,67.5%{opacity:0}68.75%,87.5%{opacity:1}88.75%,100%{opacity:0}}
     .in3{animation:in3 16s infinite}.out3{animation:out3 16s infinite}.rule3{animation:rule3 16s infinite}
     .lid{opacity:0}
-    @keyframes left{0%{opacity:0}28.57%{opacity:1}57.14%{opacity:0}100%{opacity:0}}
-    .left{animation:left 0.84s step-end infinite}
-    @keyframes half{0%{opacity:0}14.29%{opacity:1}42.86%{opacity:0}71.43%{opacity:1}85.71%{opacity:0}100%{opacity:0}}
-    .half{animation:half 0.84s step-end infinite}
-    @keyframes shut{0%{opacity:0}42.86%{opacity:1}71.43%{opacity:0}100%{opacity:0}}
-    .shut{animation:shut 0.84s step-end infinite}
+    @keyframes left{0%{opacity:0}76.67%{opacity:0}81.33%{opacity:1}86%{opacity:1}90.67%{opacity:0}95.33%{opacity:0}100%{opacity:0}}
+    .left{animation:left 3s step-end infinite}
+    @keyframes half{0%{opacity:0}76.67%{opacity:1}81.33%{opacity:1}86%{opacity:0}90.67%{opacity:0}95.33%{opacity:1}100%{opacity:0}}
+    .half{animation:half 3s step-end infinite}
+    @keyframes shut{0%{opacity:0}76.67%{opacity:0}81.33%{opacity:0}86%{opacity:1}90.67%{opacity:1}95.33%{opacity:0}100%{opacity:0}}
+    .shut{animation:shut 3s step-end infinite}
     @media (prefers-reduced-motion:reduce){*{animation:none!important}.rule1{opacity:1}}
   </style>
   <rect x=".5" y=".5" width="879" height="383" rx="12" fill="#1c2128" stroke="#373e47"/>

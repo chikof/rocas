@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="1 8 30 21" width="240" height="168" shape-rendering="crispEdges" role="img" aria-label="rocas">
   <style>
     .lid{opacity:0}
-    @keyframes left{0%{opacity:0}28.57%{opacity:1}57.14%{opacity:0}100%{opacity:0}}
-    .left{animation:left 0.84s step-end infinite}
-    @keyframes half{0%{opacity:0}14.29%{opacity:1}42.86%{opacity:0}71.43%{opacity:1}85.71%{opacity:0}100%{opacity:0}}
-    .half{animation:half 0.84s step-end infinite}
-    @keyframes shut{0%{opacity:0}42.86%{opacity:1}71.43%{opacity:0}100%{opacity:0}}
-    .shut{animation:shut 0.84s step-end infinite}
+    @keyframes left{0%{opacity:0}76.67%{opacity:0}81.33%{opacity:1}86%{opacity:1}90.67%{opacity:0}95.33%{opacity:0}100%{opacity:0}}
+    .left{animation:left 3s step-end infinite}
+    @keyframes half{0%{opacity:0}76.67%{opacity:1}81.33%{opacity:1}86%{opacity:0}90.67%{opacity:0}95.33%{opacity:1}100%{opacity:0}}
+    .half{animation:half 3s step-end infinite}
+    @keyframes shut{0%{opacity:0}76.67%{opacity:0}81.33%{opacity:0}86%{opacity:1}90.67%{opacity:1}95.33%{opacity:0}100%{opacity:0}}
+    .shut{animation:shut 3s step-end infinite}
     @media (prefers-reduced-motion:reduce){.lid{animation:none}}
   </style>
   <path fill="#000000" d="M12 8h9v1h-9zM9 9h5v1h-5zM20 9h3v1h-3zM6 10h3v1h-3zM20 10h5v1h-5zM5 11h2v1h-2zM14 11h3v1h-3zM25 11h2v1h-2zM4 12h1v1h-1zM13 12h1v1h-1zM17 12h1v1h-1zM26 12h2v1h-2zM3 13h2v1h-2zM12 13h1v1h-1zM18 13h1v1h-1zM26 13h2v1h-2zM3 14h1v1h-1zM12 14h1v1h-1zM18 14h1v1h-1zM27 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM17 15h1v1h-1zM28 15h1v1h-1zM2 16h1v1h-1zM13 16h4v1h-4zM28 16h1v1h-1zM2 17h1v1h-1zM28 17h1v1h-1zM2 18h1v1h-1zM28 18h2v1h-2zM2 19h27v1h-27zM3 20h1v1h-1zM9 20h1v1h-1zM20 20h2v1h-2zM27 20h1v1h-1zM3 21h1v1h-1zM8 21h1v1h-1zM10 21h2v1h-2zM19 21h1v1h-1zM22 21h1v1h-1zM28 21h1v1h-1zM2 22h1v1h-1zM7 22h1v1h-1zM12 22h1v1h-1zM18 22h1v1h-1zM23 22h1v1h-1zM28 22h1v1h-1zM1 23h1v1h-1zM7 23h4v1h-4zM12 23h1v1h-1zM18 23h2v1h-2zM24 23h1v1h-1zM29 23h1v1h-1zM1 24h1v1h-1zM8 24h4v1h-4zM18 24h6v1h-6zM30 24h1v1h-1zM1 25h1v1h-1zM9 25h2v1h-2zM19 25h4v1h-4zM29 25h1v1h-1zM2 26h1v1h-1zM14 26h2v1h-2zM21 26h1v1h-1zM29 26h1v1h-1zM3 27h1v1h-1zM27 27h2v1h-2zM4 28h23v1h-23z"/>
