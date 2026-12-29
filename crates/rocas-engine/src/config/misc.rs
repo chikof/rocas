@@ -33,6 +33,7 @@ impl LogLevel {
 
 /// Miscellaneous runtime configuration (logging, update checks).
 #[derive(Debug, Clone, PartialEq, forgeconf::Config)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a switch in the config file")]
 pub struct MiscConfig {
     /// Should I look for updates on startup?
     ///
@@ -89,6 +90,10 @@ pub struct MiscConfig {
     /// Where rocas keeps its log, its lock and the list of handled files;
     /// defaults to the directory of the config file
     pub state_dir: Option<PathBuf>,
+
+    /// Show an icon in the notification area; only on Windows
+    #[config(default = true)]
+    pub tray: bool,
 
     /// How many conversions, downloads and other slow jobs run at once
     ///

@@ -62,6 +62,29 @@ pub fn on_quit(handler: impl Fn() + Send + 'static) -> io::Result<()> {
     Ok(())
 }
 
+/// Asks the daemon whose lock is at `lock` to stop.
+#[cfg(unix)]
+pub fn ask_to_quit(_state_dir: &std::path::Path, lock: &std::path::Path) -> io::Result<()> {
+    let pid = std::fs::read_to_string(lock)?
+        .trim()
+        .parse::<libc::pid_t>()
+        .ok()
+        .filter(|pid| *pid > 1)
+        .ok_or_else(|| io::Error::other("the lock file does not name a process"))?;
+    // SAFETY: takes no pointers.
+    if unsafe { libc::kill(pid, libc::SIGTERM) } == 0 {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
+    }
+}
+
+/// Asks the daemon that keeps its files in `state_dir` to stop.
+#[cfg(windows)]
+pub fn ask_to_quit(state_dir: &std::path::Path, _lock: &std::path::Path) -> io::Result<()> {
+    crate::tray::ask_to_quit(state_dir)
+}
+
 #[cfg(windows)]
 mod control {
     use std::sync::atomic::{AtomicBool, Ordering};

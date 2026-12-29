@@ -59,7 +59,7 @@ impl Plan {
             config
                 .rules
                 .iter()
-                .any(|rule| rule.older_than.is_some())
+                .any(|rule| rule.is_on() && rule.older_than.is_some())
                 .then_some(AGE_RESCAN)
         });
         if rescan.is_some_and(|every| every.is_zero()) {
@@ -223,6 +223,7 @@ fn compile_rules(
         .iter()
         .zip(&names)
         .enumerate()
+        .filter(|(_, (rule, _))| rule.is_on())
     {
         match Rule::compile(rule, config) {
             Ok(mut compiled) => {
@@ -255,7 +256,7 @@ fn compile_rules(
                     ));
                 } else if let Some(first) = config.rules[..index]
                     .iter()
-                    .position(|other| same_conditions(other, rule))
+                    .position(|other| other.is_on() && same_conditions(other, rule))
                 {
                     warnings.push(format!(
                         "{}: it never applies, because {} has the same conditions and comes \
@@ -321,6 +322,7 @@ fn watched_folders(config: &Config, max_depth: usize) -> Vec<(PathBuf, Option<Pa
             config
                 .rules
                 .iter()
+                .filter(|rule| rule.is_on())
                 .flat_map(|rule| &rule.folders)
                 .map(|folder| paths::expand_home(folder)),
         );
@@ -414,6 +416,17 @@ mod tests {
 
     fn plan(watcher: &str, rules: &str) -> Plan {
         Plan::compile(&config(watcher, rules)).expect("test rules are valid")
+    }
+
+    #[test]
+    fn a_rule_that_is_off_takes_nothing_and_blocks_nothing() {
+        let off = "[[rules]]\nenabled = false\nfolders = [\"/other\"]\nolder_than = \"1d\"\n";
+        // Not even its mistakes count: it does nothing, which is an error.
+        let plan = plan("", &format!("{off}\n{PDF}enabled = false\n{PDF}"));
+        assert_eq!(plan.rules.len(), 1);
+        assert_eq!(roots(&plan), [Path::new("/in")]);
+        assert_eq!(plan.rescan, None);
+        assert_eq!(plan.warnings, Vec::<String>::new());
     }
 
     fn roots(plan: &Plan) -> Vec<&Path> {

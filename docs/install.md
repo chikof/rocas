@@ -1,10 +1,34 @@
 # Install rocas
 
-## Windows, macOS and Linux
+## Windows
 
-Download the archive for your system from [Releases](https://github.com/chikof/rocas/releases), extract it, and put `rocas` (`rocas.exe` on Windows) in a folder where it can stay. There are builds for x86_64 and aarch64. `SHA256SUMS` on the same page lists their checksums. These builds can [update themselves](#updates).
+Download [rocas-setup.exe](https://github.com/chikof/rocas/releases/latest/download/rocas-setup.exe) and open it. It needs no administrator rights. It asks whether to start rocas when you sign in, and whether to install ffmpeg and yt-dlp too. At the end the settings open, where you choose what rocas sorts.
 
-The binaries are not signed. On Windows, SmartScreen may stop the first start. Select **More info**, then **Run anyway**. On macOS, remove the quarantine mark with `xattr -d com.apple.quarantine rocas`.
+The installer is not signed, so SmartScreen may stop it. Select **More info**, then **Run anyway**.
+
+rocas then runs in the background, with an icon next to the clock. Windows may hide new icons behind the arrow there. Right-click the icon to:
+
+- pause rocas; files that arrive meanwhile are handled when it goes on
+- switch single rules on and off
+- turn starting at sign-in on or off
+- open the settings or the log
+- quit
+
+To hide the icon, set `tray = false` under `[misc]`. Uninstall rocas in the Windows settings, under **Apps**. Your rules stay in `%APPDATA%\rocas`.
+
+## macOS and Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/chikof/rocas/main/scripts/install.sh | sh
+```
+
+The script downloads the latest release for your system, compares it with its checksum and puts it in `~/.local/bin`. Set `ROCAS_DIR` for another folder. Then run `rocas settings` to choose what rocas sorts and to start it. There is no icon on these systems yet.
+
+## By hand
+
+[Releases](https://github.com/chikof/rocas/releases) has an archive for each system, for x86_64 and aarch64, and `SHA256SUMS` with their checksums. Extract the program and put it in a folder where it can stay. If macOS refuses to open it, run `xattr -d com.apple.quarantine rocas`.
+
+All of these builds can [update themselves](#updates).
 
 For NixOS and Home Manager, see [Nix](nix.md).
 
@@ -38,7 +62,7 @@ On an Intel Mac, the paths start with `/usr/local` instead of `/opt/homebrew`.
 - Install ffmpeg and yt-dlp with `winget install Gyan.FFmpeg yt-dlp.yt-dlp`, then open a new terminal.
 - The config file is `%APPDATA%\rocas\rocas.toml`.
 - In TOML, write Windows paths in single quotes, such as `'C:\Users\me\Videos'`. In double quotes a backslash starts an escape. Forward slashes also work.
-- `rocas --boot` starts rocas when you sign in. Windows 11 24H2 and later open no window for it. Older versions show a console window for a moment.
+- `rocas autostart on` starts rocas when you sign in. With the installer, no window opens for it. Without it, Windows versions before 11 24H2 show a console window for a moment.
 
 ## Updates
 

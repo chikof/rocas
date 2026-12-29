@@ -30,7 +30,40 @@ pub(super) enum Msg {
     },
     /// An update is in place; restart this program once the jobs are done.
     Restart(PathBuf),
+    /// Start no more rules, or go on with the files that came meanwhile.
+    Pause(bool),
+    /// The config file was changed by rocas itself.
+    Reload,
     Quit,
+}
+
+/// Tells a running daemon what to do, from any thread. Does nothing once the
+/// daemon has ended.
+#[derive(Clone)]
+pub struct Control(pub(super) Sender<Msg>);
+
+impl Control {
+    /// Ends the daemon in favour of the program at `exe` once it has nothing
+    /// left to do.
+    pub fn restart(&self, exe: PathBuf) {
+        let _ = self.0.send(Msg::Restart(exe));
+    }
+
+    /// Starts no more rules until told `false`. Files that arrive meanwhile are
+    /// handled then.
+    pub fn pause(&self, on: bool) {
+        let _ = self.0.send(Msg::Pause(on));
+    }
+
+    /// Reads the config file again, also with `misc.reload = false`.
+    pub fn reload(&self) {
+        let _ = self.0.send(Msg::Reload);
+    }
+
+    /// Ends the daemon.
+    pub fn quit(&self) {
+        let _ = self.0.send(Msg::Quit);
+    }
 }
 
 pub(super) fn new_fs(config: &Config, tx: &Sender<Msg>) -> notify::Result<FsWatcher> {

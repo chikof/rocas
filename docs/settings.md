@@ -1,5 +1,11 @@
 # Settings and commands
 
+## The settings window
+
+`rocas settings`, or the icon next to the clock on Windows, opens a page to change the folders, the rules and the common options. It writes the config file described below and changes only what you changed there, so your comments stay. Rules with steps that the page cannot show stay as they are.
+
+The page is served by rocas on your computer and reachable only from it. It ends when you close it.
+
 ## The config file
 
 The config file is in one of these places:
@@ -34,6 +40,7 @@ scan_on_start = false             # also handle files already there at startup
 [misc]
 on_conflict = "rename"            # "rename", "skip" or "overwrite"
 reload = true                     # reload this file when it changes
+tray = true                       # the icon next to the clock, on Windows
 workers = 1                       # conversions, downloads and programs that run at once
 log_level = "info"                # "trace", "debug", "info", "warn" or "error"
 # log_file = "~/rocas.log"        # default: rocas.log in state_dir
@@ -86,6 +93,9 @@ The log (`rocas.log`), the history of handled files (`history`) and the lock (`r
 | `rocas` | Watches the folders |
 | `rocas get URL... [--to DIR] [--audio]` | Downloads links into `DIR` or `download.folder` and prints the files. `--audio` is `audio_only` |
 | `rocas apply [PATH]... [--dry-run]` | Runs the rules once on the watched folders, or on the given files and folders. A given folder follows `watcher.recursive` and `watcher.max_depth`. `--dry-run` only lists matches |
+| `rocas settings` | Opens the settings window |
+| `rocas autostart on`, `rocas autostart off` | Starts rocas on login, or not |
+| `rocas quit` | Ends the running rocas. A file it is working on stays where it is |
 | `rocas check` | Prints the watched folders and rules. Reports missing folders, drives and programs, unknown keys, and likely mistakes such as a rule that never applies. It exits with an error if it reports a problem |
 | `rocas --setup` | Writes a config file from your answers. Asks before it replaces one |
 | `rocas --boot`, `-b` | Turns start on login on or off, then watches |

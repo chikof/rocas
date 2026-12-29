@@ -347,6 +347,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rocas-launcher"
+version = "3.0.0"
+dependencies = [
+ "rocas-system",
+]
+
+[[package]]
 name = "rocas-system"
 version = "3.0.0"
 dependencies = [

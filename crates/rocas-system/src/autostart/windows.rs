@@ -1,5 +1,6 @@
 //! Autostart on Windows: a `Run` value in the registry.
 
+use std::path::Path;
 use std::{io, ptr};
 
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, ERROR_UNSUPPORTED_TYPE};
@@ -104,6 +105,19 @@ fn remove_machine_entry() -> io::Result<()> {
     }
 }
 
+/// The same command through `rocasw.exe`, which the installer puts beside
+/// rocas: it shows no console window, as Windows before 11 24H2 does.
+fn windowless(command: &[String]) -> Vec<String> {
+    let mut command = command.to_vec();
+    let launcher = Path::new(&command[0]).with_file_name("rocasw.exe");
+    if launcher.is_file()
+        && let Some(launcher) = launcher.to_str()
+    {
+        launcher.clone_into(&mut command[0]);
+    }
+    command
+}
+
 pub fn is_enabled(command: &[String]) -> io::Result<bool> {
     let bytes = |text: &str| -> Vec<u8> {
         wide(text)
@@ -111,12 +125,12 @@ pub fn is_enabled(command: &[String]) -> io::Result<bool> {
             .flat_map(u16::to_le_bytes)
             .collect()
     };
-    let new = bytes(&quoted(command));
+    let new = [bytes(&quoted(command)), bytes(&quoted(&windowless(command)))];
     let old = run_value_2x(&command[0]).map(|value| bytes(&value));
     // 2.x wrote for the whole machine when it ran as administrator.
     for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
         let value = read(root, RUN, RRF_RT_REG_SZ)?;
-        if value.is_none_or(|value| value != new && Some(&value) != old.as_ref()) {
+        if value.is_none_or(|value| !new.contains(&value) && Some(&value) != old.as_ref()) {
             continue;
         }
         // An odd first byte means switched off by the user.
@@ -134,7 +148,7 @@ pub fn is_enabled(command: &[String]) -> io::Result<bool> {
 pub fn enable(command: &[String]) -> io::Result<()> {
     let subkey = wide(RUN);
     let name = wide(NAME);
-    let value = wide(&run_value(command)?);
+    let value = wide(&run_value(&windowless(command))?);
     let size = u32::try_from(size_of_val(value.as_slice())).map_err(io::Error::other)?;
     // SAFETY: the names end in NUL and `value` is `size` bytes long.
     let status = unsafe {

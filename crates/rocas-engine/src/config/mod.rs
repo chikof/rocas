@@ -1,5 +1,6 @@
 //! The config file, the environment and the command line, as one value.
 
+pub mod edit;
 mod explain;
 mod misc;
 mod rules;
@@ -85,7 +86,9 @@ fn no_control_characters(config: &Config) -> Result<(), ConfigError> {
 /// converts, extracts and downloads them, or runs your own programs.
 ///
 /// Commands: "get URL... [--to FOLDER] [--audio]" downloads links, "apply
-/// PATH... [--dry-run]" runs the rules once, "check" tests the configuration.
+/// PATH... [--dry-run]" runs the rules once, "check" tests the configuration,
+/// "settings" opens the settings window, "autostart on" (or off) starts rocas
+/// on login, "quit" ends the running rocas.
 /// Also: --config FILE reads another config file; -b, --boot toggles
 /// starting rocas on login, then keeps running; -V, --version prints the
 /// version; --setup runs the setup wizard.
@@ -109,6 +112,13 @@ pub struct Config {
 
     #[config(default)]
     pub misc: MiscConfig,
+}
+
+impl Config {
+    /// The configuration of an empty file.
+    pub fn default_values() -> Self {
+        rocas_actions::settings::all_defaults()
+    }
 }
 
 #[cfg(test)]
@@ -172,6 +182,7 @@ mod tests {
                     on_conflict: OnConflict::Rename,
                     reload: true,
                     state_dir: None,
+                    tray: true,
                     workers: 1,
                 },
             }

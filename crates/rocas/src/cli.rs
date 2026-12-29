@@ -42,6 +42,14 @@ pub enum Command {
         dry_run: bool,
     },
     Check,
+    /// Opens the settings window.
+    Settings,
+    /// Starts on login from now on, or not.
+    Autostart {
+        on: bool,
+    },
+    /// Ends the running daemon.
+    Quit,
 }
 
 /// One command-line flag generated from the config shape.
@@ -142,10 +150,13 @@ fn command(
             Some("get") => Some("get"),
             Some("apply") => Some("apply"),
             Some("check") => Some("check"),
+            Some("settings") => Some("settings"),
+            Some("autostart") => Some("autostart"),
+            Some("quit") => Some("quit"),
             _ => {
                 return Err(format!(
-                    "unknown command '{}'; the commands are get, apply and check, and 'rocas \
-                     --help' lists the options",
+                    "unknown command '{}'; the commands are settings, get, apply, check, autostart \
+                     and quit, and 'rocas --help' lists the options",
                     word.display()
                 ));
             },
@@ -175,11 +186,29 @@ fn command(
             paths: words.map(PathBuf::from).collect(),
             dry_run,
         }),
-        Some(_) => {
+        Some("autostart") => {
+            let on = match (
+                words
+                    .next()
+                    .as_deref()
+                    .and_then(OsStr::to_str),
+                words.next(),
+            ) {
+                (Some("on"), None) => true,
+                (Some("off"), None) => false,
+                _ => return Err("write 'rocas autostart on' or 'rocas autostart off'".into()),
+            };
+            Some(Command::Autostart { on })
+        },
+        Some(name) => {
             if words.next().is_some() {
-                return Err("check takes no arguments".into());
+                return Err(format!("{name} takes no arguments"));
             }
-            Some(Command::Check)
+            Some(match name {
+                "settings" => Command::Settings,
+                "quit" => Command::Quit,
+                _ => Command::Check,
+            })
         },
         None => None,
     })
@@ -595,7 +624,8 @@ mod tests {
     fn unknown_command_lists_the_commands() {
         assert_eq!(
             error(&["rocas", "gett", "u"]),
-            "unknown command 'gett'; the commands are get, apply and check, and 'rocas --help' \
+            "unknown command 'gett'; the commands are settings, get, apply, check, autostart \
+             and quit, and 'rocas --help' \
              lists the options"
         );
     }

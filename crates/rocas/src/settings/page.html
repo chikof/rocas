@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocas settings</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f1f1f0;--card:#fff;--ink:#202020;--soft:#5f5f5f;--line:#d6d6d4;--field:#fff;--go:#b4500f;--goink:#fff;--tint:#fbe9dc;--bad:#a3261b;--badbg:#fbe5e2}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1b;--card:#262626;--ink:#ececec;--soft:#a9a9a9;--line:#3d3d3d;--field:#1f1f1f;--go:#ef8338;--goink:#1b1b1b;--tint:#3d2a1c;--bad:#ff9c8f;--badbg:#43211d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 20px 110px}
+header{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+header svg{width:68px;flex:none}
+h1{font-size:24px;line-height:1.2;margin:0}
+h2{font-size:18px;margin:34px 0 10px}
+p{margin:0 0 10px}
+.soft{color:var(--soft)}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 13px;cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.go{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:600}
+button.plain{border-color:transparent;background:none;padding:6px 8px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+input[type=text],select{background:var(--field);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-width:0}
+input[type=text]{width:100%}
+input[type=checkbox]{accent-color:var(--go);width:17px;height:17px;margin:0;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+.rule>.row{padding:11px 14px}
+.rule .what{flex:1;min-width:0;border:0;background:none;text-align:left;padding:2px 4px}
+.rule b,.rule .what span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule.off .what{opacity:.55}
+.edit{border-top:1px solid var(--line);padding:16px 14px}
+.f{margin-bottom:16px}
+.f>label,.f>.l{display:block;font-weight:600;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips label{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer;font-weight:400}
+.chips label:has(:checked){background:var(--tint);border-color:var(--go)}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;cursor:pointer}
+.opt input{margin-top:3px}
+.opt+.opt,.opt+.line,.line+.opt,.line+.line{border-top:1px solid var(--line)}
+.opt small,.line small{display:block;color:var(--soft);font-size:13.5px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px}
+.note{border-radius:9px;padding:11px 14px;margin-bottom:12px;background:var(--tint)}
+.note.bad{background:var(--badbg);color:var(--bad);white-space:pre-wrap}
+.note ul{margin:4px 0 0;padding-left:20px}
+footer{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line)}
+footer .row{max-width:760px;margin:0 auto;padding:12px 20px}
+#said{flex:1}
+dialog{width:min(560px,94vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:#0008}
+#list{height:260px;overflow:auto;border:1px solid var(--line);border-radius:7px;margin:10px 0}
+#list button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:7px 11px}
+#list button:hover{background:var(--tint)}
+@media(max-width:560px){.line{flex-wrap:wrap}.rule .move{display:none}header svg{width:52px}}
+</style>
+</head>
+<body>
+<main>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="1 8 30 21" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000000" d="M12 8h9v1h-9zM9 9h5v1h-5zM20 9h3v1h-3zM6 10h3v1h-3zM20 10h5v1h-5zM5 11h2v1h-2zM14 11h3v1h-3zM25 11h2v1h-2zM4 12h1v1h-1zM13 12h1v1h-1zM17 12h1v1h-1zM26 12h2v1h-2zM3 13h2v1h-2zM12 13h1v1h-1zM18 13h1v1h-1zM26 13h2v1h-2zM3 14h1v1h-1zM12 14h1v1h-1zM18 14h1v1h-1zM27 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM17 15h1v1h-1zM28 15h1v1h-1zM2 16h1v1h-1zM13 16h4v1h-4zM28 16h1v1h-1zM2 17h1v1h-1zM28 17h1v1h-1zM2 18h1v1h-1zM28 18h2v1h-2zM2 19h27v1h-27zM3 20h1v1h-1zM9 20h1v1h-1zM20 20h2v1h-2zM27 20h1v1h-1zM3 21h1v1h-1zM8 21h1v1h-1zM10 21h2v1h-2zM19 21h1v1h-1zM22 21h1v1h-1zM28 21h1v1h-1zM2 22h1v1h-1zM7 22h1v1h-1zM12 22h1v1h-1zM18 22h1v1h-1zM23 22h1v1h-1zM28 22h1v1h-1zM1 23h1v1h-1zM7 23h4v1h-4zM12 23h1v1h-1zM18 23h2v1h-2zM24 23h1v1h-1zM29 23h1v1h-1zM1 24h1v1h-1zM8 24h4v1h-4zM18 24h6v1h-6zM30 24h1v1h-1zM1 25h1v1h-1zM9 25h2v1h-2zM19 25h4v1h-4zM29 25h1v1h-1zM2 26h1v1h-1zM14 26h2v1h-2zM21 26h1v1h-1zM29 26h1v1h-1zM3 27h1v1h-1zM27 27h2v1h-2zM4 28h23v1h-23z"/><path fill="#df7126" d="M14 9h6v1h-6zM9 10h11v1h-11zM7 11h7v1h-7zM17 11h8v1h-8zM5 12h8v1h-8zM18 12h8v1h-8zM5 13h7v1h-7zM19 13h7v1h-7zM4 14h8v1h-8zM19 14h8v1h-8zM4 15h8v1h-8zM18 15h10v1h-10zM3 16h10v1h-10zM17 16h11v1h-11zM3 17h25v1h-25zM3 18h25v1h-25z"/><path fill="#fbf236" d="M14 12h3v1h-3zM13 13h1v1h-1zM17 13h1v1h-1zM13 14h1v1h-1zM16 14h2v1h-2zM13 15h4v1h-4z"/><path fill="#fff755" d="M14 13h3v1h-3zM14 14h2v1h-2z"/><path fill="#808080" d="M4 20h5v1h-5zM10 20h10v1h-10zM22 20h5v1h-5zM4 21h4v1h-4zM12 21h7v1h-7zM23 21h5v1h-5zM3 22h4v1h-4zM13 22h5v1h-5zM24 22h4v1h-4zM2 23h5v1h-5zM13 23h5v1h-5zM25 23h4v1h-4zM2 24h6v1h-6zM12 24h6v1h-6zM24 24h6v1h-6zM2 25h3v1h-3zM7 25h2v1h-2zM11 25h8v1h-8zM23 25h2v1h-2zM27 25h2v1h-2zM3 26h2v1h-2zM7 26h7v1h-7zM16 26h5v1h-5zM22 26h3v1h-3zM27 26h2v1h-2zM4 27h23v1h-23z"/><path fill="#d7d7d7" d="M9 21h1v1h-1zM20 21h2v1h-2zM8 22h4v1h-4zM19 22h4v1h-4zM11 23h1v1h-1zM20 23h4v1h-4z"/><path fill="#959595" d="M5 25h2v1h-2zM25 25h2v1h-2zM5 26h2v1h-2zM25 26h2v1h-2z"/></svg><div><h1>Rocas settings</h1><div id="run" class="soft">Loading</div></div></header>
+<div id="notes" aria-live="polite"></div>
+<div id="all" hidden>
+<section id="first"></section>
+<h2>Folders to watch</h2>
+<p class="soft">Rocas looks at every new file in these folders.</p>
+<div id="watch"></div>
+<h2>Rules</h2>
+<p class="soft">The first rule that fits takes the file. Files that fit no rule stay where they are.</p>
+<div id="rules"></div>
+<button id="add">Add a rule</button>
+<h2>Behavior</h2>
+<div class="card" id="options"></div>
+<p class="soft">Everything here is kept in <button class="plain" id="file"></button></p>
+</div>
+</main>
+<footer id="bar" hidden><div class="row"><span id="said" role="status"></span><button id="undo">Undo changes</button><button id="save" class="go">Save</button></div></footer>
+<dialog id="pick" aria-labelledby="picked">
+<b>Choose a folder</b>
+<div class="chips" id="places" style="margin-top:10px"></div>
+<div class="row" style="margin-top:10px"><input type="text" id="picked" aria-label="Folder"><button id="goto">Open</button></div>
+<div id="list"></div>
+<div class="row" style="justify-content:flex-end"><button id="cancel">Cancel</button><button id="choose" class="go">Choose this folder</button></div>
+</dialog>
+<script>
+"use strict";
+const token=location.hash.slice(1),$=id=>document.getElementById(id);
+let S,watcher,misc,rules,open=null,dirty=false,busy=false,serial=0;
+const h=(tag,props={},...kids)=>{const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(props)){if(k.startsWith("on"))e[k]=v;else if(k in e&&k!=="list")e[k]=v;else e.setAttribute(k,v)}
+  e.append(...kids.flat().filter(k=>k!=null&&k!==false));return e};
+async function call(path,body){
+  let r;try{r=await fetch(path,{method:body===undefined?"GET":"POST",headers:{"X-Rocas-Token":token},body:body===undefined?undefined:JSON.stringify(body),keepalive:path==="/bye"})}
+  catch{throw Error("Rocas closed this window's connection. Open the settings again.")}
+  const text=await r.text();if(!r.ok)throw Error(text);return JSON.parse(text||"{}")}
+const copy=x=>JSON.parse(JSON.stringify(x));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+const KIND={image:"Pictures",video:"Videos",audio:"Music and sound",document:"Documents",archive:"Archives (zip, rar)",installer:"Installers",link:"Saved web links"};
+const FORMATS=["mp4","webm","mkv","gif","mp3","m4a","ogg","wav","flac","jpg","png","webp","avif"];
+const DO={move:"Move it to a folder",copy:"Copy it to a folder",convert:"Convert it, then move it",extract:"Unpack it into a folder",download:"Download the links in it",trash:"Move it to the trash"};
+const SUB={"":"No","{year}":"One per year","{year}/{month}":"One per year and month"};
+const lit=p=>p.replaceAll("{","{{").replaceAll("}","}}");
+const unlit=p=>p.replaceAll("{{","{").replaceAll("}}","}");
+// "C:\Pictures/{year}" as folder and subfolders; null when it is more than that.
+function split(t=""){for(const s of ["{year}/{month}","{year}"]){for(const c of["/","\\"]){if(t.endsWith(c+s.replace("/",c)))return tail(t.slice(0,-(s.length+1)),s)}}return tail(t,"")}
+function tail(t,sub){return /[{}]/.test(t.replaceAll("{{","").replaceAll("}}",""))?null:{dir:unlit(t),sub}}
+const joined=({dir,sub})=>lit(dir)+(sub?(/[\\/]$/.test(dir)?"":"/")+sub:"");
+
+// What a rule does in the words of this page; null when it is more than that.
+function read(r){
+  const a=r.actions||[],to=split(r.destination),only=(o,...k)=>Object.keys(o).every(x=>k.includes(x));
+  if(!to)return null;
+  if(!a.length)return r.destination===undefined?null:{do:"move",to};
+  if(a.length>1)return null;
+  if(a[0]==="trash")return r.destination===undefined?{do:"trash"}:null;
+  if(typeof a[0]!=="object")return null;
+  const[[k,v]]=Object.entries(a[0]);
+  if(k==="convert"){const o=typeof v==="string"?{to:v}:v;return r.destination!==undefined&&FORMATS.includes(o.to)&&only(o,"to","original")?{do:k,to,format:o.to,original:o.original||"keep"}:null}
+  if(r.destination!==undefined)return null;
+  const o=typeof v==="string"?{to:v}:v,at=split(o.to);
+  if(k==="copy")return at&&only(o,"to")?{do:k,to:at}:null;
+  if(k==="extract")return at&&o.to&&only(o,"to","original")?{do:k,to:at,original:o.original||"keep"}:null;
+  if(k==="download")return at&&o.to&&only(o,"to","original","audio_only")?{do:k,to:at,original:o.original||"keep",audio:!!o.audio_only}:null;
+  return null}
+function write(r,d){
+  delete r.actions;delete r.destination;const to=d.to&&joined(d.to),orig=d.original&&d.original!=="keep"?{original:d.original}:{};
+  if(d.do==="move")r.destination=to;
+  if(d.do==="trash")r.actions=["trash"];
+  if(d.do==="copy")r.actions=[{copy:to}];
+  if(d.do==="convert"){r.actions=[{convert:{to:d.format,...orig}}];r.destination=to}
+  if(d.do==="extract")r.actions=[{extract:{to,...orig}}];
+  if(d.do==="download")r.actions=[{download:{to,...(d.audio?{audio_only:true}:{}),...orig}}]}
+
+function files(r){const p=[];
+  if(r.kinds?.length)p.push(r.kinds.map(k=>KIND[k]||k).join(", "));
+  if(r.patterns?.length)p.push("named "+r.patterns.join(", "));
+  if(r.folders?.length)p.push("in "+r.folders.join(", "));
+  if(r.older_than)p.push("older than "+r.older_than);
+  if(r.newer_than)p.push("newer than "+r.newer_than);
+  if(r.min_size)p.push("at least "+r.min_size);
+  if(r.max_size)p.push("at most "+r.max_size);
+  return p.join(", ")||"No files chosen yet"}
+function does(r){const d=read(r);if(!d)return"Steps written in the file";
+  const t=d.to&&d.to.dir+(d.to.sub?", "+SUB[d.to.sub].toLowerCase():"");
+  return{move:"Move to "+t,copy:"Copy to "+t,convert:"Convert to "+d.format+", move to "+t,extract:"Unpack into "+t,download:"Download to "+t,trash:"Move to the trash"}[d.do]}
+
+const changed=()=>{dirty=true;sum();$("bar").hidden=false;$("said").textContent="Not saved yet";$("save").disabled=$("undo").disabled=false};
+function field(label,...kids){const id="f"+serial++;const first=kids[0];if(["INPUT","SELECT"].includes(first.tagName)){first.id=id;return h("div",{className:"f"},h("label",{htmlFor:id},label),kids)}
+  first.setAttribute("role","group");first.setAttribute("aria-label",label);return h("div",{className:"f"},h("div",{className:"l"},label),kids)}
+function choice(options,value,then){const s=h("select",{onchange:()=>then(s.value)},Object.entries(options).map(([v,t])=>h("option",{value:v},t)));s.value=value;return s}
+const text=(value,then,more={})=>{const i=h("input",{type:"text",value:value||"",spellcheck:false,oninput:()=>{then(i.value.trim());changed()},...more});return i};
+function folder(value,then,label){const i=text(value,then,{"aria-label":label});
+  return h("div",{className:"row"},i,h("button",{onclick:async()=>{const p=await pick(i.value);if(p){i.value=p;then(p);changed()}}},"Choose"))}
+const list=t=>t.split(",").map(x=>x.trim()).filter(Boolean);
+const put=(o,k,v)=>{if(v===undefined||v===""||(Array.isArray(v)&&!v.length))delete o[k];else o[k]=v};
+
+function editor(entry){const r=entry.rule,again=()=>{changed();drawRules()};
+  const kinds=h("div",{className:"chips"},S.kinds.map(k=>h("label",{title:k.extensions.join(", ")},h("input",{type:"checkbox",checked:!!r.kinds?.includes(k.name),onchange:e=>{const all=new Set(r.kinds||[]);e.target.checked?all.add(k.name):all.delete(k.name);put(r,"kinds",[...all]);changed()}}),KIND[k.name]||k.name)));
+  const d=read(r),upd=c=>{Object.assign(d,c);write(r,d);changed()};
+  let steps;
+  if(!d)steps=field("What to do",h("p",{className:"soft"},"This rule has steps that this page cannot show. They stay as they are. To change them, open the config file below."));
+  else steps=[
+    field("What to do with it",choice(DO,d.do,v=>{const c={do:v,to:d.to||{dir:S.downloads,sub:""},original:d.original||"trash",format:d.format||"mp4",audio:false};write(r,c);again()})),
+    d.do==="convert"&&field("New format",choice(Object.fromEntries(FORMATS.map(f=>[f,f])),d.format,v=>upd({format:v}))),
+    d.do==="download"&&field("Fetch",choice({"":"Video or file",1:"Only the sound"},d.audio?"1":"",v=>upd({audio:!!v}))),
+    d.to&&field("Folder",folder(d.to.dir,v=>upd({to:{...d.to,dir:v}}),"Folder")),
+    d.to&&field("Subfolders by date",choice(SUB,d.to.sub,v=>upd({to:{...d.to,sub:v}}))),
+    d.original&&field("The original file",choice({trash:"Goes to the trash when it worked",keep:"Stays where it is",delete:"Is deleted for good when it worked"},d.original,v=>upd({original:v})))];
+  return h("div",{className:"edit"},
+    field("Name",text(r.name,v=>{put(r,"name",v)})),
+    field("Which files",kinds),
+    field("Only names like these",text(r.patterns?.join(", "),v=>put(r,"patterns",list(v)),{placeholder:"invoice*.pdf, *.png"}),h("small",{className:"soft"},"* stands for anything. Leave it empty for every name.")),
+    field("Only after this long without a change",choice({"":"Right away","1d":"1 day","7d":"7 days","30d":"30 days","90d":"90 days",...(r.older_than&&{[r.older_than]:r.older_than})},r.older_than||"",v=>{put(r,"older_than",v);changed()})),
+    steps,
+    h("div",{className:"row"},h("button",{onclick:()=>{open=null;drawRules()}},"Done"),h("button",{className:"plain",onclick:()=>{rules.splice(rules.indexOf(entry),1);open=null;again()}},"Remove this rule")))}
+
+// Keeps the line above the open rule true while it is edited.
+function sum(){const w=open&&document.querySelector('.what[aria-expanded=true]');if(w)w.replaceChildren(...title(open.rule))}
+const title=r=>[h("b",{},r.name||files(r)),h("span",{className:"soft"},(r.name?files(r)+". ":"")+does(r))];
+function drawRules(){const box=$("rules");
+  box.replaceChildren(...rules.map((entry,i)=>{const r=entry.rule,on=r.enabled!==false,name=r.name||files(r);
+    const move=by=>{rules.splice(i,1);rules.splice(i+by,0,entry);changed();drawRules()};
+    return h("div",{className:"card rule"+(on?"":" off")},h("div",{className:"row"},
+      h("input",{type:"checkbox",checked:on,"aria-label":"Use the rule "+name,onchange:e=>{if(e.target.checked)delete r.enabled;else r.enabled=false;changed();drawRules()}}),
+      h("button",{className:"what","aria-expanded":String(open===entry),onclick:()=>{open=open===entry?null:entry;drawRules()}},title(r)),
+      h("button",{className:"plain move",disabled:!i,"aria-label":"Move "+name+" up",onclick:()=>move(-1)},"Up"),
+      h("button",{className:"plain move",disabled:i===rules.length-1,"aria-label":"Move "+name+" down",onclick:()=>move(1)},"Down")),
+      open===entry&&editor(entry))}));
+  drawFirst()}
+
+function drawFirst(){const box=$("first");if(rules.length||box.dataset.done){box.replaceChildren();return}
+  if(box.childElementCount)return;
+  const on=S.presets.map(p=>({p,on:true}));
+  box.append(h("h2",{},"What should Rocas sort?"),h("div",{className:"card"},on.map(x=>h("label",{className:"opt"},h("input",{type:"checkbox",checked:true,onchange:e=>x.on=e.target.checked}),h("span",{},KIND[x.p.kinds[0]]||x.p.name,h("small",{},"to "+unlit(x.p.destination)))))),
+    h("button",{className:"go",onclick:()=>{rules.push(...on.filter(x=>x.on).map(({p})=>({from:null,rule:{...copy(p)}})));if(rules.length){changed();$("said").textContent="Rules added. Save to use them."}drawRules()}},"Use these rules"))}
+
+const watched=()=>watcher.watch_paths?.length?watcher.watch_paths:watcher.watch_path?[watcher.watch_path]:[S.downloads];
+function drawWatch(){const now=watched(),set=v=>{watcher.watch_paths=v;delete watcher.watch_path;changed()};
+  $("watch").replaceChildren(...now.map((p,i)=>h("div",{className:"row f"},h("div",{style:"flex:1"},folder(p,v=>{const n=[...watched()];n[i]=v;set(n)},"Watched folder")),
+    h("button",{className:"plain",disabled:now.length<2,"aria-label":"Stop watching "+p,onclick:()=>{set(now.filter((_,j)=>j!==i));drawWatch()}},"Remove"))),
+    h("button",{onclick:async()=>{const p=await pick("");if(p&&!now.includes(p)){set([...now,p]);drawWatch()}}},"Add a folder"))}
+
+function drawOptions(){
+  const check=(table,key,def,label,hint)=>h("label",{className:"opt"},h("input",{type:"checkbox",checked:table[key]??def,onchange:e=>{if(e.target.checked===def)delete table[key];else table[key]=e.target.checked;changed()}}),h("span",{},label,hint&&h("small",{},hint)));
+  const start=h("input",{type:"checkbox",checked:S.autostart,onchange:async()=>{try{await call("/autostart",{on:start.checked})}catch(e){start.checked=!start.checked;note(e.message,true)}}});
+  $("options").replaceChildren(...[
+    h("label",{className:"opt"},start,h("span",{},"Start Rocas when I sign in",h("small",{},"Takes effect at once."))),
+    check(watcher,"recursive",false,"Also look in subfolders"),
+    check(watcher,"scan_on_start",false,"Sort the files that are already there","Each time Rocas starts. Otherwise it only handles new files."),
+    h("div",{className:"line"},h("span",{},"If a file with that name exists"),choice({rename:"Keep both",skip:"Leave the new file where it is",overwrite:"Replace the old file"},misc.on_conflict||"rename",v=>{put(misc,"on_conflict",v==="rename"?undefined:v);changed()})),
+    S.updates&&check(misc,"auto_update",false,"Update Rocas by itself"),
+    S.windows&&check(misc,"tray",true,"Show the icon next to the clock","Applies the next time Rocas starts.")].filter(Boolean))}
+
+function note(message,bad,...more){const n=h("div",{className:"note"+(bad?" bad":"")},message,...more);$("notes").append(n);return n}
+function show(state){S=state;const f=S.file||{};
+  watcher=copy(f.watcher||{});misc=copy(f.misc||{});rules=(f.rules||[]).map((rule,from)=>({from,rule:copy(rule)}));
+  open=null;dirty=false;$("bar").hidden=true;$("notes").replaceChildren();delete $("first").dataset.done;$("first").replaceChildren();
+  $("run").textContent=S.running?"Running in the background":"Not running";
+  if(!S.running)$("run").append(" ",h("button",{onclick:async e=>{e.target.disabled=true;try{await call("/start",{});for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,250));const s=await call("/state");if(s.running){$("run").textContent="Running in the background";return}}note("Rocas did not start. The log says why.",true)}catch(x){note(x.message,true)}e.target.disabled=false}},"Start"));
+  $("file").textContent=S.path;
+  if(S.broken){note("The config file cannot be read. Open it, fix this mistake, then reload.\n"+S.broken,true,"\n",h("button",{onclick:()=>openFile()},"Open the file"));$("all").hidden=true;return}
+  if(S.error)note("Rocas cannot run with these settings:\n"+S.error,true);
+  if(S.problems.length)note("Worth a look",false,h("ul",{},S.problems.map(p=>h("li",{},p))));
+  $("all").hidden=false;drawWatch();drawRules();drawOptions()}
+const load=()=>call("/state").then(show,e=>{$("run").textContent="";$("notes").replaceChildren();note(e.message,true)});
+const openFile=()=>call("/open-file",{}).catch(e=>note(e.message,true));
+
+// The keys of a section that differ from the file; null takes one out.
+function diff(now,was={}){const d={};for(const k of new Set([...Object.keys(now),...Object.keys(was)]))if(!same(now[k],was[k]))d[k]=now[k]??null;return d}
+// Which files a rule takes; without any of these it takes none.
+const CONDITIONS=["folders","patterns","exclude","kinds","min_size","max_size","older_than","newer_than"];
+$("save").onclick=async()=>{if(busy)return;
+  const empty=rules.find(e=>e.rule.enabled!==false&&!CONDITIONS.some(k=>e.rule[k]?.length));
+  if(empty){open=empty;drawRules();$("notes").replaceChildren();note("Choose which files the rule \""+(empty.rule.name||"without a name")+"\" is for. To take every file, write * under \"Only names like these\".",true).scrollIntoView({block:"center"});$("said").textContent="Not saved";return}
+  busy=true;$("save").disabled=true;$("said").textContent="Saving";
+  const f=S.file||{},body={version:S.version,sections:{watcher:diff(watcher,f.watcher),misc:diff(misc,f.misc)}};
+  if(!same(rules.map(r=>r.rule),f.rules||[])||rules.some((r,i)=>r.from!==i))body.rules=rules;
+  try{show(await call("/save",body));$("bar").hidden=false;$("said").textContent=S.file.misc?.reload===false?"Saved. Restart Rocas to use it.":"Saved";$("undo").disabled=true}
+  catch(e){$("notes").replaceChildren();note(e.message,true).scrollIntoView({block:"center"});$("said").textContent="Not saved";$("save").disabled=false}
+  busy=false};
+$("undo").onclick=load;
+$("add").onclick=()=>{const e={from:null,rule:{name:"New rule",destination:lit(S.downloads)}};rules.push(e);open=e;$("first").dataset.done=1;changed();drawRules();$("rules").lastChild.querySelector(".edit input").select()};
+$("file").onclick=openFile;
+
+let settled,here;
+async function go(path){try{const d=await call("/folders",{path});here=d.path;$("picked").value=d.path;
+    $("places").replaceChildren(...d.places.map(p=>h("button",{onclick:()=>go(p)},p.replace(/[\\/]$/,"").split(/[\\/]/).pop()||p)));
+    $("list").replaceChildren(...(d.parent?[h("button",{onclick:()=>go(d.parent)},"Back to the folder above")]:[]),...d.folders.map(f=>h("button",{onclick:()=>go(f.path)},f.name)),...(d.folders.length?[]:[h("p",{className:"soft",style:"padding:8px 11px"},"No folders in here")]));
+    $("list").scrollTop=0}
+  catch(e){$("list").replaceChildren(h("p",{style:"padding:8px 11px"},e.message))}}
+function pick(path){go(path);$("pick").showModal();return new Promise(r=>settled=r)}
+$("goto").onclick=()=>go($("picked").value);
+$("picked").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go($("picked").value)}};
+$("choose").onclick=()=>{const v=$("picked").value.trim()||here;settled(v);$("pick").close()};
+$("cancel").onclick=()=>$("pick").close();
+$("pick").onclose=()=>settled(null);
+
+setInterval(()=>call("/ping",{}).catch(()=>{}),2e4);
+addEventListener("pagehide",()=>{call("/bye",{}).catch(()=>{})});
+addEventListener("pageshow",e=>{if(e.persisted)call("/ping",{}).catch(()=>{})});
+addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
+load();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 
 use std::fmt::Write as _;
 
+use rocas_engine::config::edit::quote;
 use rocas_engine::config::{MiscConfig, WatcherConfig};
 
 use super::answers::Answers;
@@ -85,27 +86,6 @@ fn section(out: &mut String, header: &str, body: &str) {
     if !body.is_empty() {
         let _ = write!(out, "\n{header}\n{body}");
     }
-}
-
-/// A TOML basic string.
-fn quote(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c.is_control() => {
-                let _ = write!(out, "\\u{:04X}", u32::from(c));
-            },
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }
 
 #[cfg(test)]
@@ -227,7 +207,7 @@ mod tests {
         answers.rules[0].destination = r"C:\Users\me\Documents".to_owned();
 
         let text = render(&answers);
-        assert!(text.contains(r#""C:\\Users\\me\\Down loads""#), "{text}");
+        assert!(text.contains(r"'C:\Users\me\Down loads'"), "{text}");
         let config = parse(&text);
         assert_eq!(config.watcher.watch_paths, answers.watch_paths);
         assert_eq!(config.rules[0].destination.as_ref(), Some(&answers.rules[0].destination));

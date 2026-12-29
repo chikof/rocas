@@ -2,7 +2,7 @@
 
 Each `[[rules]]` table needs at least one condition, plus `actions`, `destination` or both. A rule without a condition takes no file. The first rule whose conditions all hold takes the file, and no other rule sees it. Put narrow rules before broad ones.
 
-`name` appears in the log. Give each rule its own name. If two rules share one, rocas warns and numbers the second. `on_conflict` overrides `misc.on_conflict` for one rule.
+`enabled = false` switches a rule off without removing it. `name` appears in the log. Give each rule its own name. If two rules share one, rocas warns and numbers the second. `on_conflict` overrides `misc.on_conflict` for one rule.
 
 ## Conditions
 

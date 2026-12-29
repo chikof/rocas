@@ -4,7 +4,10 @@ mod banner;
 mod cli;
 mod commands;
 mod logger;
+mod settings;
 mod setup;
+#[cfg(windows)]
+mod tray;
 mod update;
 
 use std::io::{self, Write};
@@ -16,7 +19,7 @@ use rocas_engine::config::{self, Config, MiscConfig};
 use rocas_engine::daemon;
 use rocas_engine::error::AppError;
 use rocas_engine::plan::Plan;
-use rocas_system::{autostart, console, paths};
+use rocas_system::{autostart, console, paths, process};
 
 use crate::cli::{Args, Command};
 use crate::logger::Logger;
@@ -34,6 +37,7 @@ fn main() -> ExitCode {
     })
 }
 
+#[expect(clippy::too_many_lines, reason = "the start of the program, in order")]
 fn run(args: Args) -> Result<ExitCode, AppError> {
     let config_file = args
         .config
@@ -51,6 +55,17 @@ fn run(args: Args) -> Result<ExitCode, AppError> {
     if args.version {
         writeln!(io::stdout(), "rocas {}", env!("CARGO_PKG_VERSION"))?;
         return Ok(ExitCode::SUCCESS);
+    }
+    // These need no valid config.
+    match args.command {
+        Some(Command::Settings) => return settings::run().map(|()| ExitCode::SUCCESS),
+        Some(Command::Autostart { on: true }) => {
+            return Ok(autostart::enable().map(|()| ExitCode::SUCCESS)?);
+        },
+        Some(Command::Autostart { on: false }) => {
+            return Ok(autostart::disable().map(|()| ExitCode::SUCCESS)?);
+        },
+        _ => {},
     }
     if let setup::Flow::Exit = setup::dispatch(&args)? {
         return Ok(ExitCode::SUCCESS);
@@ -77,8 +92,14 @@ fn run(args: Args) -> Result<ExitCode, AppError> {
             let _ = writeln!(io::stdout(), "{error}");
             return Ok(ExitCode::SUCCESS);
         },
+        // Stopping must work whatever the config file looks like.
+        Err(_) if args.command == Some(Command::Quit) => Config::default_values(),
         Err(error) => return Ok(refuse_config(&error, args.command.is_none())),
     };
+    if args.command == Some(Command::Quit) {
+        commands::quit(&config.misc.state_dir())?;
+        return Ok(ExitCode::SUCCESS);
+    }
     let plan = Plan::compile(&config);
     let missing = config_file.filter(|file| !file.exists());
     let log_early = || {
@@ -128,6 +149,8 @@ fn run(args: Args) -> Result<ExitCode, AppError> {
         Command::Get { urls, to, audio } => commands::get(&config, &urls, to, audio)?,
         Command::Apply { paths, dry_run } => commands::apply(&config, &plan, &paths, dry_run)?,
         Command::Check => commands::check(&config, &plan)?,
+        // Done above, as they need no valid config.
+        Command::Settings | Command::Autostart { .. } | Command::Quit => {},
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -156,14 +179,19 @@ fn run_daemon(
         toggle_autostart()?;
     }
     console::detach_if_owned();
+    // A program installed since the last login is not on our PATH yet.
+    process::refresh_path();
     let next = daemon::run(config, plan, loader, |daemon| {
         // Once the lock is held, the program this one replaced has ended.
         update::remove_old();
         banner::print(daemon.config, daemon.plan, daemon.watched);
         let misc = &daemon.config.misc;
         if misc.check_for_updates {
-            update::spawn(misc.auto_update, &daemon.config.tools, daemon.hand_over);
+            let control = daemon.control.clone();
+            update::spawn(misc.auto_update, &daemon.config.tools, move |exe| control.restart(exe));
         }
+        #[cfg(windows)]
+        tray::start(daemon.control, misc);
     })?;
     let Some(exe) = next else { return Ok(()) };
     let error = update::restart(&exe);

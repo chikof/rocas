@@ -1,7 +1,7 @@
 //! First-run setup wizard: `rocas --setup`, offered once when there is no
 //! config file yet.
 
-mod answers;
+pub mod answers;
 mod render;
 mod term;
 mod toml;
@@ -12,6 +12,7 @@ use std::path::Path;
 
 use answers::{Answers, Dirs};
 use rocas_engine::error::AppError;
+use rocas_system::files::write_atomically;
 use rocas_system::{autostart, console, paths};
 use wizard::{Outcome, Wizard};
 
@@ -119,41 +120,4 @@ fn run(starting: bool) -> Result<(), AppError> {
         },
     }
     Ok(())
-}
-
-/// Writes next to the target and renames over it, so a reader (or a running
-/// rocas reloading it) never sees half a file.
-fn write_atomically(path: &Path, text: &str) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let temp = path.with_extension("toml.tmp");
-    let write = || -> io::Result<()> {
-        let mut file = std::fs::File::create(&temp)?;
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        std::fs::rename(&temp, path)
-    };
-    write().inspect_err(|_| {
-        let _ = std::fs::remove_file(&temp);
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn writes_a_new_file_and_replaces_an_old_one() {
-        let dir = std::env::temp_dir().join(format!("rocas-setup-{}", std::process::id()));
-        let path = dir.join("nested").join("rocas.toml");
-
-        write_atomically(&path, "first\n").expect("creates the parent directories");
-        assert_eq!(std::fs::read_to_string(&path).expect("file exists"), "first\n");
-        write_atomically(&path, "second\n").expect("replaces the file");
-        assert_eq!(std::fs::read_to_string(&path).expect("file exists"), "second\n");
-        assert!(!path.with_extension("toml.tmp").exists());
-
-        std::fs::remove_dir_all(&dir).expect("cleanup");
-    }
 }

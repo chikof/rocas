@@ -15,7 +15,10 @@ Each crate uses only the ones above it.
 | `crates/rocas-system` | Everything asked of the operating system: moving files, the trash, the console, start on login, running programs. All unsafe code but one line is here |
 | `crates/rocas-actions` | The actions a rule can take, and running them so that no file is lost |
 | `crates/rocas-engine` | The config file, matching files to rules, and the daemon |
-| `crates/rocas` | The program: flags, commands, setup wizard, banner, log and updates |
+| `crates/rocas` | The program: flags, commands, setup wizard, settings window, icon menu, log and updates |
+| `crates/rocas-launcher` | `rocasw.exe`, which starts rocas on Windows without a console window |
+
+`installer/` holds the Windows installer. CI installs, uses and removes it with `installer/test.ps1` and keeps pictures of the menu and the settings.
 
 ## Adding an action
 

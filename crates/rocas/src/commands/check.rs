@@ -43,7 +43,11 @@ pub fn check(config: &Config, plan: &Plan) -> Result<(), AppError> {
     if plan.rules.is_empty() {
         let _ = writeln!(report, "  none; add [[rules]] to the config file");
     }
-    for (rule, written) in plan.rules.iter().zip(&config.rules) {
+    let on = config
+        .rules
+        .iter()
+        .filter(|rule| rule.is_on());
+    for (rule, written) in plan.rules.iter().zip(on) {
         let _ = writeln!(report, "  {}", rule.name);
         let _ = writeln!(report, "    when: {}", conditions(written));
         let _ = writeln!(report, "    then: {}", banner::steps(rule));
@@ -56,6 +60,11 @@ pub fn check(config: &Config, plan: &Plan) -> Result<(), AppError> {
                 ));
             }
         }
+    }
+
+    let off = config.rules.len() - plan.rules.len();
+    if off > 0 {
+        let _ = writeln!(report, "  and {off} switched off");
     }
 
     problems.extend(missing_programs(config, plan));
@@ -155,7 +164,7 @@ fn missing_drive(folder: &Path) -> Option<PathBuf> {
 }
 
 /// What the rules need and is not there, each said once.
-fn missing_programs(config: &Config, plan: &Plan) -> Vec<String> {
+pub fn missing_programs(config: &Config, plan: &Plan) -> Vec<String> {
     let mut missing: Vec<String> = plan
         .rules
         .iter()

@@ -38,7 +38,7 @@ rocas-system = { path = "crates/rocas-system" }
 
 crossterm = { version = "0.29", default-features = false }
 dirs = "7.0.0"
-forgeconf = "1.3"
+forgeconf = { version = "1.3", features = ["json", "write"] }
 libc = "0.2.182"
 log = { version = "0.4.29", features = ["std"] }
 notify = "9"

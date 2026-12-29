@@ -279,6 +279,20 @@ impl Tracker {
         settled
     }
 
+    /// Starts waiting anew for every file, after a pause in which nobody called
+    /// [`advance`](Self::advance): the time that passed says nothing about
+    /// them.
+    pub fn resume(&mut self, now: Instant) {
+        for candidate in self.candidates.values_mut() {
+            candidate.first_seen = now;
+            candidate.last_change = now;
+        }
+        for pending in self.debounce.values_mut() {
+            pending.deadline = pending.deadline.max(now);
+            pending.last_event = now;
+        }
+    }
+
     /// The files it has yet to hand out that a rule would take as they are.
     pub fn unsettled<'a>(&'a self, probe: &'a impl Probe) -> impl Iterator<Item = Settled> + 'a {
         let today = SystemTime::now();
@@ -496,6 +510,22 @@ mod tests {
         assert_eq!(r.advance(999), []);
         assert_eq!(r.advance(1000), [job("/in/a.pdf", "/docs")]);
         assert_eq!(r.deadline(), None);
+    }
+
+    #[test]
+    fn after_a_pause_a_file_settles_anew_and_is_not_forced() {
+        let mut r = rig(PDF);
+        r.probe.put("/in/a.pdf", 10, 1);
+        r.event(0, created("/in/a.pdf"));
+        assert_eq!(r.advance(50), []);
+        // Nobody looked for an hour, and the file has just grown.
+        let hour = 3_600_000;
+        r.probe.put("/in/a.pdf", 20, 2);
+        r.event(hour, modified("/in/a.pdf"));
+        let now = r.at(hour);
+        r.tracker.resume(now);
+        assert_eq!(r.advance(hour + 50), []);
+        assert_eq!(r.advance(hour + 1000), [job("/in/a.pdf", "/docs")]);
     }
 
     #[test]

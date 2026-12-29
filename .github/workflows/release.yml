@@ -130,7 +130,7 @@ jobs:
       # No cache: what is released is built from nothing but the sources.
       - name: Build
         shell: bash
-        run: cargo build --release --locked --target "$TARGET"
+        run: cargo build --release --locked --target "$TARGET" -p rocas -p rocas-launcher
 
       - name: Run it
         if: matrix.target != 'x86_64-apple-darwin' # built on an arm64 machine
@@ -156,9 +156,46 @@ jobs:
             ${{ env.ASSET }}.zip
           if-no-files-found: error
 
+      # For the installer.
+      - name: Upload the programs
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: exe-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/rocas.exe
+            target/${{ matrix.target }}/release/rocasw.exe
+          if-no-files-found: error
+
+  installer:
+    name: Build the Windows installer
+    needs: [prepare, build]
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+
+      - name: Download the programs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: exe-*
+          path: exe
+
+      - name: Build
+        run: ./installer/build.ps1 -X64 exe/exe-x86_64-pc-windows-msvc -Arm64 exe/exe-aarch64-pc-windows-msvc
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: rocas-setup
+          path: target/installer/rocas-setup.exe
+          if-no-files-found: error
+
   publish:
     name: Publish
-    needs: [prepare, test, build]
+    needs: [prepare, test, build, installer]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
@@ -178,6 +215,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: artifacts
+          pattern: "{notes,rocas-*}"
           merge-multiple: true
 
       # Self-update refuses a download that this file does not vouch for.
@@ -186,7 +224,7 @@ jobs:
         run: |
           mv notes.md ..
           sha256sum rocas-* | tee SHA256SUMS
-          [ "$(wc -l < SHA256SUMS)" -eq 6 ]
+          [ "$(wc -l < SHA256SUMS)" -eq 7 ]
 
       # Both or neither, and only if main is still where this run began: later
       # commits are not tested together with the release, and a commit taken back
@@ -208,7 +246,7 @@ jobs:
 
   clean-up:
     name: Delete the release branch
-    needs: [prepare, test, build, publish]
+    needs: [prepare, test, build, installer, publish]
     # After a failure, "Re-run failed jobs" still needs the commit.
     if: ${{ always() && needs.prepare.outputs.branch != '' && (inputs.dry_run || needs.publish.result == 'success') }}
     runs-on: ubuntu-latest

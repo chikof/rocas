@@ -36,6 +36,12 @@ pub fn acquire(path: &Path) -> io::Result<Option<Lock>> {
     Ok(Some(Lock { _file: file }))
 }
 
+/// Whether another process holds the lock at `path`.
+pub fn is_held(path: &Path) -> bool {
+    File::open(path)
+        .is_ok_and(|file| matches!(file.try_lock_shared(), Err(TryLockError::WouldBlock)))
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
@@ -59,7 +65,9 @@ mod tests {
                 .expect("a held lock is no error")
                 .is_none()
         );
+        assert!(is_held(&path));
         drop(first);
+        assert!(!is_held(&path));
         assert!(
             acquire(&path)
                 .expect("the lock is free again")
