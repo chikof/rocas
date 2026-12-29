@@ -123,9 +123,11 @@ If the result holds less than the input, rocas keeps the original and logs a war
 - ffmpeg reports an error, or a GIF, PNG, or WebP file is cut off.
 - The result is shorter than the input by more than 1 second and 2%, or a video loses more than 10% of its frames.
 
+Reading an animated WebP file needs a recent FFmpeg: 9.1 works, 8.1 does not. With an older one the rule fails and the file stays.
+
 Missing cover art and data tracks do not count. A video converted to a sound format drops its picture and subtitles on purpose, so rocas does not keep the original for them. If a later step of a rule loses something, rocas keeps the file that the rule started with.
 
-With `strip_metadata = false`, camera data (EXIF) from JPEG, PNG, HEIC, HEIF, and AVIF pictures stays in JPG and PNG results. It is lost in WebP, AVIF, TIFF, and BMP results, and from WebP to JPG. The log line then ends in `(without camera data)`. rocas does not check TIFF sources for camera data, so they get no such note. Lost camera data alone does not make rocas keep the original. If you need the data, leave `original` at `"keep"`.
+With `strip_metadata = false`, camera data (EXIF) from JPEG, PNG, HEIC, HEIF, and AVIF pictures stays in JPG and PNG results. For PNG results this needs FFmpeg 8.1 or newer. Camera data is lost in WebP, AVIF, TIFF, and BMP results, and from WebP to JPG. The log line then ends in `(without camera data)`. rocas does not check TIFF sources for camera data, so they get no such note. Lost camera data alone does not make rocas keep the original. If you need the data, leave `original` at `"keep"`.
 
 ```toml
 [[rules]]
