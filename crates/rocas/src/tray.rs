@@ -132,6 +132,9 @@ impl Tray for Icon {
                             .arg("--config")
                             .arg(paths::config_file())
                             .arg("settings");
+                        // launchd ends the whole group when rocas quits.
+                        #[cfg(unix)]
+                        std::os::unix::process::CommandExt::process_group(&mut command, 0);
                         #[cfg(windows)]
                         {
                             use std::os::windows::process::CommandExt as _;

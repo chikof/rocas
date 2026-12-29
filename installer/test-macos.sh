@@ -17,6 +17,7 @@ finish() {
   screencapture -x "$pictures/end.png" || true
   [[ $code -eq 0 ]] || cat "$log" || true
   launchctl bootout "gui/$UID/Rocas" 2>/dev/null || true
+  pkill -f "rocas.* settings" || true
   rm -rf "$box" "$agent"
 }
 trap finish EXIT
@@ -78,12 +79,18 @@ choose "Pause"
 await "the menu pauses it" grep -q "Paused" "$log"
 echo x >"$box/in/two.txt"
 sleep 2
-test -e "$box/in/two.txt" && echo "ok: a pause holds files back"
+await "a pause holds files back" test -e "$box/in/two.txt"
 choose "Pause"
 await "it goes on after the pause" test -e "$box/out/two.txt"
+choose "Settings"
+settings() { pgrep -f "rocas.* settings" >/dev/null; }
+await "the menu opens the settings" settings
+sleep 8
+screencapture -x "$pictures/settings.png"
 choose "Rules" "Texts"
 await "the menu switches a rule off" grep -q "enabled = false" "$config"
 choose "Quit"
 await "the menu ends it" grep -q "Stopping rocas" "$log"
-gone() { ! pgrep -x rocas >/dev/null; }
+gone() { ! launchctl print "gui/$UID/Rocas" | grep -q "state = running"; }
 await "the process is gone" gone
+await "the settings stay open" settings
