@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.2.0] - 2026-12-29
+
+### Bug Fixes
+- Keep the settings window open when rocas quits on macOS
+
+
+### Features
+- An icon in the menu bar of macOS
+
+
 ## [3.1.0] - 2026-12-29
 
 ### Bug Fixes
