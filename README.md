@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="rocas" src="https://i.chiko.dev/u/rocas.png" width="140">
+<img alt="rocas" src="docs/assets/logo.svg" width="140">
 
 **Drop a file in a folder. rocas does the rest.**
 
