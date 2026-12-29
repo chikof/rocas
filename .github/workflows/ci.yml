@@ -89,6 +89,13 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      # The media tests skip themselves without it.
+      - name: Install ffmpeg
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg -y --no-progress; else brew install ffmpeg; fi
+          ffmpeg -version
+
       - name: Install the toolchain for lints
         uses: dtolnay/rust-toolchain@master
         with:
