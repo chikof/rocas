@@ -5,20 +5,39 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # The release workflow tests its commit with this before it publishes it.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
+  # The nightly in devenv.lock; raise them together. New versions bring new
+  # lints, and a fixed one keeps those from stopping an update or a release.
+  LINTS: nightly-2026-11-02
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # The media tests skip themselves without it.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Install nightly toolchain
-        uses: dtolnay/rust-toolchain@nightly
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.LINTS }}
           components: rustfmt, clippy
 
       - name: Cache cargo directories
@@ -41,10 +60,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install MSRV toolchain
-        uses: dtolnay/rust-toolchain@1.88
+        uses: dtolnay/rust-toolchain@1.91
 
       - name: Cache cargo directories
         uses: Swatinem/rust-cache@v2
@@ -54,9 +75,8 @@ jobs:
       - name: Check on MSRV
         run: cargo check --workspace --locked
 
-  # Builds and lints the platform-specific code (Windows console, macOS paths).
-  # Tests run on Linux only: the e2e tests isolate the config directory through
-  # XDG_CONFIG_HOME, which macOS and Windows ignore.
+  # Lints, tests and builds the platform-specific code (Windows console, macOS
+  # paths) on the systems it is written for.
   platforms:
     strategy:
       fail-fast: false
@@ -65,12 +85,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
+      - name: Install the toolchain for lints
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.LINTS }}
+          components: clippy
+
+      # Last, so it is the default: releases are built with it.
       - name: Install stable toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
 
       - name: Cache cargo directories
         uses: Swatinem/rust-cache@v2
@@ -78,13 +105,41 @@ jobs:
           prefix-key: rocas-${{ matrix.os }}
 
       - name: Clippy with self-update
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo +${{ env.LINTS }} clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Clippy without self-update
-        run: cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
+        run: cargo +${{ env.LINTS }} clippy --workspace --all-targets --no-default-features --locked -- -D warnings
 
-      - name: Unit tests
-        run: cargo test -p rocas --bins --locked
+      - name: Tests
+        run: cargo test --workspace --locked
 
       - name: Build the release binary
         run: cargo build --release --locked
+
+      # The built exe the way users run it: from a shell, with its output read.
+      - name: Run rocas.exe from cmd
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set "SMOKE=%RUNNER_TEMP%\rocas-smoke"
+          mkdir "%SMOKE%\inbox" || exit /b 1
+          >"%SMOKE%\config.toml" echo [watcher]
+          >>"%SMOKE%\config.toml" echo watch_paths = ['%SMOKE%\inbox']
+          >>"%SMOKE%\config.toml" echo [[rules]]
+          >>"%SMOKE%\config.toml" echo patterns = ["*.txt"]
+          >>"%SMOKE%\config.toml" echo destination = '%SMOKE%\sorted'
+          target\release\rocas.exe --version > "%SMOKE%\version.txt" || exit /b 1
+          type "%SMOKE%\version.txt"
+          findstr /r /b /c:"rocas [0-9]" "%SMOKE%\version.txt" || exit /b 1
+          target\release\rocas.exe check --config "%SMOKE%\config.toml" || exit /b 1
+
+      - name: Run rocas.exe from PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $version = & target\release\rocas.exe --version
+          if ($LASTEXITCODE -ne 0 -or "$version" -notmatch '^rocas \d+\.\d+\.\d+') {
+            throw "--version exited with $LASTEXITCODE and printed '$version'"
+          }
+          & target\release\rocas.exe check --config "$env:RUNNER_TEMP\rocas-smoke\config.toml"
+          if ($LASTEXITCODE -ne 0) { throw "check exited with $LASTEXITCODE" }
