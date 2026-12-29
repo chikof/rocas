@@ -40,7 +40,12 @@ choose() {
   [[ $# -eq 1 ]] || line="menu item \"$2\" of menu 1 of $line"
   osascript >/dev/null <<SCRIPT
 tell application "System Events" to tell process "rocas"
-  set icon to menu bar item 1 of menu bar 2
+  -- The last menu bar holds the icons; rocas has no menu of its own before it.
+  repeat 50 times
+    if (count of menu bars) > 0 then exit repeat
+    delay 0.2
+  end repeat
+  set icon to menu bar item 1 of last menu bar
   ignoring application responses
     click icon
   end ignoring
@@ -68,6 +73,7 @@ await "it runs after a login" grep -q "Watching" "$log"
 echo x >"$box/in/one.txt"
 await "a file is moved" test -e "$box/out/one.txt"
 
+osascript -e 'tell application "System Events" to tell process "rocas" to get {name, description} of every menu bar item of every menu bar' || true
 choose "Pause"
 await "the menu pauses it" grep -q "Paused" "$log"
 echo x >"$box/in/two.txt"
