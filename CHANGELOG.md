@@ -2,18 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-12-29
+
+### Features
+- Rules that convert, extract, download and run programs ⚠️ BREAKING
+
+A rule now has conditions (folders, patterns, kinds, size, age) and a list of actions: move, copy, rename, convert, extract, download, run, trash and delete. New commands: `rocas get`, `rocas apply [--dry-run]` and `rocas check`.
+
+On Windows, `--version` and `--setup` work in a shell again.
+
+The code is split into four crates: rocas-system, rocas-actions, rocas-engine and rocas. A new action is one module and its entries in registry.rs and lib.rs.
+
+**What breaks:** patterns ignore case, a relative destination starts at the folder of the file, and braces in a destination mark placeholders. [Upgrading](https://github.com/chikof/rocas/blob/main/docs/upgrading.md) lists the rest. Config files from 2.x still load.
+
+
 ## [2.0.0] - 2026-11-03
 
 ### Bug Fixes
 - **test:** `DirWatcher` requires a `WatcherConfig` reference
 
-- **deps:** Update rust crate self_update to 0.43.0 (#9)
-
-- **deps:** Update forgeconf digest to b4b2e01 (#7)
-
 - `self_update` version 0.43 is broken, downgraded to 0.42 in the meantime
-
-- **deps:** Update rust crate self_update to 0.44.0 (#13)
 
 - Just handle the boot subcommand
 
@@ -38,38 +46,26 @@ All notable changes to this project will be documented in this file.
 - Install automatic updates without a confirmation prompt
 
 
-### CI
-- Run the check gate and MSRV build
-
-- Lint without default features and build the release binary
-
-- Lint the Windows and macOS builds
-
-- Run unit tests and a release build on Windows and macOS
-
-- Build portable release binaries, including Apple Silicon
-
-
 ### Chores
-- **deps:** Update rust crate libc to v0.2.183 (#8)
-
 - Update `self_update` i just had to specify the reqwest feature
 
+
+### Dependencies
+- **deps:** Update rust crate self_update to 0.43.0 (#9)
+
+- **deps:** Update rust crate libc to v0.2.183 (#8)
+
+- **deps:** Update forgeconf digest to b4b2e01 (#7)
+
 - **deps:** Update softprops/action-gh-release action to v3 (#14)
+
+- **deps:** Update rust crate self_update to 0.44.0 (#13)
 
 - **deps:** Update rust crate libc to v0.2.186 (#12)
 
 - **deps:** Update rust crate rustc-hash to v2.1.2 (#11)
 
 - **deps:** Update lockfile to clear security advisories
-
-
-### Documentation
-- Document the 2.0 options, conflict handling, reload and upgrading from 1.x
-
-- Note the NixOS module changes and the own config file rule
-
-- Describe the setup wizard
 
 
 ### Features
@@ -79,6 +75,12 @@ All notable changes to this project will be documented in this file.
 
 - Load configuration with the forgeconf derive API ⚠️ BREAKING
 
+Use forgeconf 1.0.0 from crates.io for the config file, environment and command line, and drop clap. A missing config file now means defaults.
+
+log_level is a typed enum, --version/-V is handled before loading, and the startup toggle is renamed from statup_toggle to startup_toggle.
+
+**What breaks:** `rocas boot` is now `rocas --boot`; config flags are generated from the config shape.
+
 - Make self-update an optional feature
 
 - Pre-parse --boot and --version with the config's flag shapes
@@ -86,6 +88,14 @@ All notable changes to this project will be documented in this file.
 - Never overwrite when moving into a destination
 
 - Drive every file through one non-blocking event loop ⚠️ BREAKING
+
+A single thread owns the debounce, rename pairing and stability state and sleeps until the next deadline, so an idle daemon never wakes and a slow download no longer stalls events. Files already in their rule's destination are skipped, which ends re-trigger loops, and the config reloads on change.
+
+feat!: configuration for settling, ignore list, conflicts and reload
+
+watch_path is optional and resolved by effective_paths, paths are PathBuf, log_file falls back to the default path through log_path, and the new keys poll, settle_ms, max_wait_secs, ignore, scan_on_start, on_conflict and reload are loaded with their defaults.
+
+**What breaks:** interval_millis only applies when poll is true.
 
 - **nix:** Options for polling, settling, ignore, scan on start, conflicts and reload
 
@@ -108,16 +118,6 @@ All notable changes to this project will be documented in this file.
 - **deps:** Update dirs to 7 and self_update to 1.3
 
 
-### Testing
-- Run the binary against temporary directories
-
-- Cover the poll backend end to end
-
-- Move a file across filesystems end to end
-
-- Compare wizard paths the way each platform prints them
-
-
 ## [1.4.0] - 2026-03-25
 
 ### Bug Fixes
@@ -125,9 +125,11 @@ All notable changes to this project will be documented in this file.
 
 
 ### Chores
-- **deps:** Update github artifact actions (#5)
-
 - Release
+
+
+### Dependencies
+- **deps:** Update github artifact actions (#5)
 
 
 ### Features
@@ -136,20 +138,20 @@ All notable changes to this project will be documented in this file.
 
 ## [1.3.2] - 2026-03-02
 
-### Bug Fixes
-- **deps:** Update forgeconf digest to a5f2c91 (#6)
-
-
 ### Chores
-- **deps:** Update actions/cache action to v5 (#2)
-
-- **deps:** Update actions/checkout action to v6 (#3)
-
 - Remove unused changelog md
 
 - Remove redundant /SUBSYSTEM:WINDOWS linker flag from .cargo/config.toml
 
 - Release
+
+
+### Dependencies
+- **deps:** Update actions/cache action to v5 (#2)
+
+- **deps:** Update actions/checkout action to v6 (#3)
+
+- **deps:** Update forgeconf digest to a5f2c91 (#6)
 
 
 ## [1.3.1] - 2026-03-01
