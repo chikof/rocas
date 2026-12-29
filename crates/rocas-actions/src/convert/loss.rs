@@ -237,6 +237,16 @@ mod tests {
         with_context(|cx| count_frames(file, None, "result", cx)).unwrap()
     }
 
+    /// Counted in the file itself: older versions of ffmpeg write animated WebP
+    /// files, but cannot read them.
+    fn webp_frames(file: &Path) -> usize {
+        fs::read(file)
+            .unwrap()
+            .windows(4)
+            .filter(|bytes| bytes == b"ANMF")
+            .count()
+    }
+
     fn look(file: &Path) -> Probe {
         with_context(|cx| probe(file, "result", cx)).unwrap()
     }
@@ -265,7 +275,7 @@ mod tests {
         let work = Work::new(&folder.0);
 
         let webp = trashing(config("webp"), &gif, &work);
-        assert_eq!(frames(&webp.files[0].path), 15);
+        assert_eq!(webp_frames(&webp.files[0].path), 15);
         assert_eq!(webp.original, Some(Original::Trash));
 
         let mut smaller = config("png");
@@ -424,15 +434,25 @@ mod tests {
         let webp = trashing(config("webp"), &photo, &work);
         assert_eq!(webp.note, "converted 'photo.jpg' to photo.webp (without camera data)");
 
-        // A PNG keeps it in a chunk, from where it goes back into a JPEG.
-        let png = apply(&config("png"), &photo, &work);
-        let back = apply(&config("jpg"), &png.path, &work);
-        let result = fs::read(back.path).unwrap();
-        let exif = exif_segment(&result).unwrap();
-        assert!(
-            exif.windows(7)
-                .any(|bytes| bytes == b"TestCam")
+        // A PNG keeps it in a chunk, from where it goes back into a JPEG. Older
+        // versions of ffmpeg do not write that chunk, and then the log says so.
+        let png = trashing(config("png"), &photo, &work);
+        let path = &png.files[0].path;
+        let kept = camera_data(&fs::read(path).unwrap());
+        assert_eq!(
+            png.note
+                .ends_with("(without camera data)"),
+            !kept
         );
+        if kept {
+            let back = apply(&config("jpg"), path, &work);
+            let result = fs::read(back.path).unwrap();
+            let exif = exif_segment(&result).unwrap();
+            assert!(
+                exif.windows(7)
+                    .any(|bytes| bytes == b"TestCam")
+            );
+        }
         assert!(app1(&vec![0; 1 << 16]).is_none());
 
         let mut bare = config("png");
