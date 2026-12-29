@@ -91,18 +91,33 @@ page() {
   osascript -e 'tell application "System Events" to get name of every window of (every process whose visible is true)' | tee "$pictures/windows.txt" | grep -q "Rocas settings"
 }
 await "the browser shows the settings" page
-# Drawn a moment after it has its title.
-sleep 6
-screencapture -x "$pictures/settings.png"
-# What Safari says is on the page, and a plain page to compare the picture with.
-osascript -e 'tell application "System Events" to tell process "Safari" to get value of every static text of entire contents of window 1' >"$pictures/text.txt" 2>&1 || true
-osascript -e 'tell application "System Events" to tell process "Safari" to get entire contents of window 1' >"$pictures/tree.txt" 2>&1 || true
-echo "<!doctype html><h1>A plain page</h1>" >"$box/plain.html"
-open -a Safari "$box/plain.html"
-sleep 8
-screencapture -x "$pictures/plain.png"
 choose "Rules" "Texts"
 await "the menu switches a rule off" grep -q "enabled = false" "$config"
+# The page in Safari, by its own test driver: pictures of the screen show no web
+# pages on the Macs of GitHub.
+sudo safaridriver --enable
+safaridriver -p 4455 &
+driver=$!
+ROCAS_NO_BROWSER=1 "$program" --config "$config" settings >"$box/url.txt" &
+second=$!
+await "the settings have an address" grep -q http "$box/url.txt"
+url="$(sed -n "s/^Settings: //p" "$box/url.txt")"
+ask() { curl -sS --fail-with-body "http://127.0.0.1:4455/session$1" -d "$2"; }
+await "Safari can be driven" curl -s -o /dev/null http://127.0.0.1:4455/status
+session="/$(ask "" '{"capabilities":{"alwaysMatch":{"browserName":"safari"}}}' | jq -r .value.sessionId)"
+ask "$session/url" "{\"url\":\"$url\"}" >/dev/null
+script() { ask "$session/execute/sync" "$(jq -n --arg s "$1" '{script:$s,args:[]}')" | jq -r .value; }
+shown() { script "return document.body.innerText" | tee "$pictures/safari.txt" | grep -q "Texts"; }
+await "Safari shows the rule" shown
+script "document.querySelector('#rules input[type=checkbox]').click(); document.getElementById('save').click()" >/dev/null
+on() { ! grep -q "enabled = false" "$config"; }
+await "Safari switches the rule on and saves" on
+curl -sS "http://127.0.0.1:4455/session$session/screenshot" | jq -r .value | base64 -d >"$pictures/safari.png"
+curl -sS -X DELETE "http://127.0.0.1:4455/session$session" >/dev/null
+kill "$driver"
+# The next check is about the window that the menu opened.
+kill "$second" 2>/dev/null || true
+
 choose "Quit"
 await "the menu ends it" grep -q "Stopping rocas" "$log"
 gone() { ! launchctl print "gui/$UID/Rocas" | grep -q "state = running"; }
