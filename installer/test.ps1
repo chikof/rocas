@@ -91,10 +91,12 @@ Tray $command 1
 Start-Sleep 12
 Picture 'settings'
 
-# Again over the running one, as an update.
+# Again over the running one, as an update, with the settings still open.
+& "$app\rocas.exe" autostart off
 $before = Get-Content -Raw $config
 Install 'the update'
 Await 'rocas runs after the update' { [Win]::FindWindowW('RocasTray', $state) -ne [IntPtr]::Zero }
+Check 'the update leaves starting at login off' (-not (Get-ItemProperty $run).Rocas)
 Check 'the update keeps the settings' ((Get-Content -Raw $config) -eq $before)
 
 $remove = Get-ChildItem "$app\unins*.exe" | Select-Object -First 1

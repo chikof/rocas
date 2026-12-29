@@ -4,9 +4,10 @@
 //! rocas asks this one to stop, and how Windows says that the session ends.
 
 use std::cell::RefCell;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, c_void};
 use std::os::windows::ffi::OsStrExt as _;
 use std::path::Path;
+use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
 use std::{io, mem, ptr, thread};
@@ -32,6 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreatePopupMenu,
     CreateWindowExW,
     DefWindowProcW,
+    DestroyIcon,
     DestroyMenu,
     DispatchMessageW,
     FindWindowW,
@@ -56,6 +58,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     RegisterWindowMessageW,
     SM_CXSMICON,
     SM_CYSMICON,
+    SMTO_NORMAL,
+    SendMessageTimeoutW,
     SetForegroundWindow,
     SetMenuDefaultItem,
     TPM_RIGHTBUTTON,
@@ -72,6 +76,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 const CLASS: &str = "RocasTray";
 const WM_ICON: u32 = WM_APP + 1;
+const WM_REMOVE: u32 = WM_APP + 2;
 /// `NIN_SELECT` with the keyboard; windows-sys has no name for it.
 const NIN_KEYSELECT: u32 = NIN_SELECT + 1;
 /// How long a session that ends waits for the daemon.
@@ -118,6 +123,9 @@ struct State {
     /// Explorer sends this when it starts, and knows no icons then.
     explorer_started: u32,
 }
+
+/// The window behind the icon, for [`remove`].
+static WINDOW: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -191,6 +199,7 @@ fn create(title: &[u16], icon: bool, tray: Box<dyn Tray>) -> io::Result<()> {
         if window.is_null() {
             return Err(io::Error::last_os_error());
         }
+        WINDOW.store(window, Ordering::Release);
         notify(window, NIM_ADD);
     }
     Ok(())
@@ -205,6 +214,31 @@ fn serve() {
             DispatchMessageW(&raw const message);
         }
     }
+}
+
+/// Takes the icon away, for when the daemon has ended: Windows would show it
+/// until the mouse passes over it. Does nothing if there is none.
+pub fn remove() {
+    let window = WINDOW.load(Ordering::Acquire);
+    if window.is_null() {
+        return;
+    }
+    // SAFETY: takes no pointers but the window, which lives as long as the
+    // process. The time limit is for a thread that waits for the session to
+    // end.
+    unsafe {
+        SendMessageTimeoutW(window, WM_REMOVE, 0, 0, SMTO_NORMAL, 1000, ptr::null_mut());
+    }
+}
+
+/// The icon goes and does not come back.
+fn take_away(window: HWND) {
+    notify(window, NIM_DELETE);
+    STATE.with_borrow_mut(|state| {
+        if let Some(state) = state {
+            state.icon = false;
+        }
+    });
 }
 
 /// Runs `f` on the tray. It is taken out meanwhile: menus and message boxes
@@ -261,6 +295,8 @@ fn notify(window: HWND, what: u32) {
             data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
             Shell_NotifyIconW(NIM_SETVERSION, &raw const data);
         }
+        // The taskbar has a copy.
+        DestroyIcon(data.hIcon);
     }
 }
 
@@ -275,11 +311,13 @@ extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, l: LPARAM) 
         // From the menu; a control, which there is none of, would have a
         // handle.
         WM_COMMAND if l == 0 => click(window, Some(low(w))),
+        WM_REMOVE => take_away(window),
         WM_CLOSE => {
-            notify(window, NIM_DELETE);
+            take_away(window);
             with(|tray| tray.quit());
         },
         WM_ENDSESSION if w != 0 => {
+            take_away(window);
             with(|tray| tray.quit());
             // The process is ended when this returns. It ends by itself before
             // that, once its jobs are stopped.
@@ -400,7 +438,12 @@ fn post(state_dir: &Path, message: u32, w: WPARAM) -> io::Result<()> {
     // meanwhile makes the second call fail.
     unsafe {
         let window = FindWindowW(class.as_ptr(), title.as_ptr());
-        if window.is_null() || PostMessageW(window, message, w, 0) == 0 {
+        if window.is_null() {
+            return Err(io::Error::other(
+                "the running rocas is older than 3.1 or of another user; end it in the Task Manager",
+            ));
+        }
+        if PostMessageW(window, message, w, 0) == 0 {
             return Err(io::Error::last_os_error());
         }
     }

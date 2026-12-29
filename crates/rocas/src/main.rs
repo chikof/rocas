@@ -192,8 +192,10 @@ fn run_daemon(
         }
         #[cfg(windows)]
         tray::start(daemon.control, misc);
-    })?;
-    let Some(exe) = next else { return Ok(()) };
+    });
+    #[cfg(windows)]
+    rocas_system::tray::remove();
+    let Some(exe) = next? else { return Ok(()) };
     let error = update::restart(&exe);
     log::error!("Cannot restart after the update: {error}");
     Err(error.into())
