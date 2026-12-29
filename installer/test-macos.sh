@@ -91,6 +91,9 @@ page() {
   osascript -e 'tell application "System Events" to get name of every window of (every process whose visible is true)' | tee "$pictures/windows.txt" | grep -q "Rocas settings"
 }
 await "the browser shows the settings" page
+# Drawn a moment after it has its title.
+sleep 6
+screencapture -x "$pictures/settings.png"
 choose "Rules" "Texts"
 await "the menu switches a rule off" grep -q "enabled = false" "$config"
 choose "Quit"
