@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 384" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="13" role="img" aria-labelledby="t">
+  <title id="t">rocas takes files from Downloads, works on them and puts each in its folder</title>
+  <style>
+    text{fill:#cdd9e5;white-space:pre}.dim{fill:#768390}.k{fill:#6cb6ff}.s{fill:#96d0ff}
+    .chip,.rock{transform-box:fill-box;transform-origin:center}.rock{transform-origin:50% 100%;animation:chew 16s infinite}.glow{opacity:0;animation:glow 16s infinite}
+    .rule{opacity:0}
+    @keyframes chew{0%{transform:none}9.69%{transform:none}10.63%{transform:scale(1.1,.88)}11.88%{transform:scale(.95,1.06)}13.13%{transform:scale(1.05,.95)}14.37%{transform:scale(.97,1.04)}15.63%{transform:scale(1.08,.92)}17.19%{transform:none}30.94%{transform:none}31.88%{transform:scale(1.1,.88)}33.13%{transform:scale(.95,1.06)}34.38%{transform:scale(1.05,.95)}35.63%{transform:scale(.97,1.04)}36.88%{transform:scale(1.08,.92)}38.44%{transform:none}52.19%{transform:none}53.13%{transform:scale(1.1,.88)}54.37%{transform:scale(.95,1.06)}55.63%{transform:scale(1.05,.95)}56.88%{transform:scale(.97,1.04)}58.12%{transform:scale(1.08,.92)}59.69%{transform:none}73.44%{transform:none}74.38%{transform:scale(1.1,.88)}75.63%{transform:scale(.95,1.06)}76.88%{transform:scale(1.05,.95)}78.13%{transform:scale(.97,1.04)}79.38%{transform:scale(1.08,.92)}80.94%{transform:none}100%{transform:none}}
+    @keyframes glow{0%{opacity:0}9.69%{opacity:0}10.94%,15%{opacity:.55}17.19%{opacity:0}30.94%{opacity:0}32.19%,36.25%{opacity:.55}38.44%{opacity:0}52.19%{opacity:0}53.44%,57.5%{opacity:.55}59.69%{opacity:0}73.44%{opacity:0}74.69%,78.75%{opacity:.55}80.94%{opacity:0}100%{opacity:0}}
+    @keyframes in0{0%{opacity:0;transform:none}2.5%,5%{opacity:1;transform:none;animation-timing-function:ease-in}10%{opacity:1;transform:translate(314px,69px) scale(.35)}10.31%,100%{opacity:0;transform:translate(314px,69px) scale(.35)}}
+    @keyframes out0{0%,15.63%{opacity:0;transform:translate(-314px,69px) scale(.35);animation-timing-function:ease-out}15.94%{opacity:1;transform:translate(-314px,69px) scale(.35);animation-timing-function:ease-out}21.25%,95.63%{opacity:1;transform:none}98.75%,100%{opacity:0;transform:none}}
+    @keyframes rule0{0%,3.75%{opacity:0}5%,23.75%{opacity:1}25%,100%{opacity:0}}
+    .in0{animation:in0 16s infinite}.out0{animation:out0 16s infinite}.rule0{animation:rule0 16s infinite}
+    @keyframes in1{0%{opacity:0;transform:none}2.5%,26.25%{opacity:1;transform:none;animation-timing-function:ease-in}31.25%{opacity:1;transform:translate(314px,21px) scale(.35)}31.56%,100%{opacity:0;transform:translate(314px,21px) scale(.35)}}
+    @keyframes out1{0%,36.88%{opacity:0;transform:translate(-314px,21px) scale(.35);animation-timing-function:ease-out}37.19%{opacity:1;transform:translate(-314px,21px) scale(.35);animation-timing-function:ease-out}42.5%,95.63%{opacity:1;transform:none}98.75%,100%{opacity:0;transform:none}}
+    @keyframes rule1{0%,25%{opacity:0}26.25%,45%{opacity:1}46.25%,100%{opacity:0}}
+    .in1{animation:in1 16s infinite}.out1{animation:out1 16s infinite}.rule1{animation:rule1 16s infinite}
+    @keyframes in2{0%{opacity:0;transform:none}2.5%,47.5%{opacity:1;transform:none;animation-timing-function:ease-in}52.5%{opacity:1;transform:translate(314px,-27px) scale(.35)}52.81%,100%{opacity:0;transform:translate(314px,-27px) scale(.35)}}
+    @keyframes out2{0%,58.12%{opacity:0;transform:translate(-314px,-27px) scale(.35);animation-timing-function:ease-out}58.44%{opacity:1;transform:translate(-314px,-27px) scale(.35);animation-timing-function:ease-out}63.75%,95.63%{opacity:1;transform:none}98.75%,100%{opacity:0;transform:none}}
+    @keyframes rule2{0%,46.25%{opacity:0}47.5%,66.25%{opacity:1}67.5%,100%{opacity:0}}
+    .in2{animation:in2 16s infinite}.out2{animation:out2 16s infinite}.rule2{animation:rule2 16s infinite}
+    @keyframes in3{0%{opacity:0;transform:none}2.5%,68.75%{opacity:1;transform:none;animation-timing-function:ease-in}73.75%{opacity:1;transform:translate(314px,-75px) scale(.35)}74.06%,100%{opacity:0;transform:translate(314px,-75px) scale(.35)}}
+    @keyframes out3{0%,79.38%{opacity:0;transform:translate(-314px,-75px) scale(.35);animation-timing-function:ease-out}79.69%{opacity:1;transform:translate(-314px,-75px) scale(.35);animation-timing-function:ease-out}85%,95.63%{opacity:1;transform:none}98.75%,100%{opacity:0;transform:none}}
+    @keyframes rule3{0%,67.5%{opacity:0}68.75%,87.5%{opacity:1}88.75%,100%{opacity:0}}
+    .in3{animation:in3 16s infinite}.out3{animation:out3 16s infinite}.rule3{animation:rule3 16s infinite}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}.rule1{opacity:1}}
+  </style>
+  <rect x=".5" y=".5" width="879" height="383" rx="12" fill="#1c2128" stroke="#373e47"/>
+  <rect x="24" y="28" width="204" height="246" rx="10" fill="#161b22" stroke="#373e47"/>
+  <text class="dim" x="40" y="56">~/Downloads</text>
+  <rect x="664" y="78" width="180" height="34" rx="7" fill="none" stroke="#373e47" stroke-dasharray="4 4"/><text class="dim" x="652" y="100" text-anchor="end">~/Documents</text>
+  <rect x="664" y="126" width="180" height="34" rx="7" fill="none" stroke="#373e47" stroke-dasharray="4 4"/><text class="dim" x="652" y="148" text-anchor="end">~/Videos</text>
+  <rect x="664" y="174" width="180" height="34" rx="7" fill="none" stroke="#373e47" stroke-dasharray="4 4"/><text class="dim" x="652" y="196" text-anchor="end">~/Music</text>
+  <rect x="664" y="222" width="180" height="34" rx="7" fill="none" stroke="#373e47" stroke-dasharray="4 4"/><text class="dim" x="652" y="244" text-anchor="end">~/Unpacked</text>
+  <rect x="24" y="290" width="832" height="78" rx="10" fill="#161b22" stroke="#373e47"/>
+  <g class="chip in0"><rect x="36" y="78" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="46" y="87" width="13" height="16" rx="2.5" fill="#f47067"/><text x="69" y="100">invoice.pdf</text></g>
+  <g class="chip in1"><rect x="36" y="126" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="46" y="135" width="13" height="16" rx="2.5" fill="#6cb6ff"/><text x="69" y="148">holiday.mov</text></g>
+  <g class="chip in2"><rect x="36" y="174" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="46" y="183" width="13" height="16" rx="2.5" fill="#8b949e"/><text x="69" y="196">song.url</text></g>
+  <g class="chip in3"><rect x="36" y="222" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="46" y="231" width="13" height="16" rx="2.5" fill="#f0b72f"/><text x="69" y="244">photos.zip</text></g>
+  <g class="chip out0"><rect x="664" y="78" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="674" y="87" width="13" height="16" rx="2.5" fill="#f47067"/><text x="697" y="100">invoice.pdf</text></g>
+  <g class="chip out1"><rect x="664" y="126" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="674" y="135" width="13" height="16" rx="2.5" fill="#6cb6ff"/><text x="697" y="148">holiday.mp4</text></g>
+  <g class="chip out2"><rect x="664" y="174" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="674" y="183" width="13" height="16" rx="2.5" fill="#dcbdfb"/><text x="697" y="196">song.mp3</text></g>
+  <g class="chip out3"><rect x="664" y="222" width="180" height="34" rx="7" fill="#22272e" stroke="#444c56"/><rect x="674" y="231" width="13" height="16" rx="2.5" fill="#8ddb8c"/><text x="697" y="244">photos/</text></g>
+  <circle class="glow" cx="436" cy="142" r="46" fill="#ffe94a" opacity="0" filter="url(#b)"/>
+  <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+  <g transform="translate(376 86) scale(4)"><g class="rock" shape-rendering="crispEdges">
+      <path fill="#000000" d="M12 8h9v1h-9zM9 9h5v1h-5zM20 9h3v1h-3zM6 10h3v1h-3zM20 10h5v1h-5zM5 11h2v1h-2zM14 11h3v1h-3zM25 11h2v1h-2zM4 12h1v1h-1zM13 12h1v1h-1zM17 12h1v1h-1zM26 12h2v1h-2zM3 13h2v1h-2zM12 13h1v1h-1zM18 13h1v1h-1zM26 13h2v1h-2zM3 14h1v1h-1zM12 14h1v1h-1zM18 14h1v1h-1zM27 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM17 15h1v1h-1zM28 15h1v1h-1zM2 16h1v1h-1zM13 16h4v1h-4zM28 16h1v1h-1zM2 17h1v1h-1zM28 17h1v1h-1zM2 18h1v1h-1zM28 18h2v1h-2zM2 19h27v1h-27zM3 20h1v1h-1zM9 20h1v1h-1zM20 20h2v1h-2zM27 20h1v1h-1zM3 21h1v1h-1zM8 21h1v1h-1zM10 21h2v1h-2zM19 21h1v1h-1zM22 21h1v1h-1zM28 21h1v1h-1zM2 22h1v1h-1zM7 22h1v1h-1zM12 22h1v1h-1zM18 22h1v1h-1zM23 22h1v1h-1zM28 22h1v1h-1zM1 23h1v1h-1zM7 23h4v1h-4zM12 23h1v1h-1zM18 23h2v1h-2zM24 23h1v1h-1zM29 23h1v1h-1zM1 24h1v1h-1zM8 24h4v1h-4zM18 24h6v1h-6zM30 24h1v1h-1zM1 25h1v1h-1zM9 25h2v1h-2zM19 25h4v1h-4zM29 25h1v1h-1zM2 26h1v1h-1zM14 26h2v1h-2zM21 26h1v1h-1zM29 26h1v1h-1zM3 27h1v1h-1zM27 27h2v1h-2zM4 28h23v1h-23z"/>
+      <path fill="#d87020" d="M14 9h6v1h-6zM9 10h11v1h-11zM7 11h7v1h-7zM17 11h8v1h-8zM5 12h8v1h-8zM18 12h8v1h-8zM5 13h7v1h-7zM19 13h7v1h-7zM4 14h8v1h-8zM19 14h8v1h-8zM4 15h8v1h-8zM18 15h10v1h-10zM3 16h10v1h-10zM17 16h11v1h-11zM3 17h25v1h-25zM3 18h25v1h-25z"/>
+      <path fill="#f8f030" d="M14 12h3v1h-3zM13 13h1v1h-1zM17 13h1v1h-1zM13 14h1v1h-1zM16 14h2v1h-2zM13 15h4v1h-4z"/>
+      <path fill="#f8f050" d="M14 13h3v1h-3zM14 14h2v1h-2z"/>
+      <path fill="#808080" d="M4 20h5v1h-5zM10 20h10v1h-10zM22 20h5v1h-5zM4 21h4v1h-4zM12 21h7v1h-7zM23 21h5v1h-5zM3 22h4v1h-4zM13 22h5v1h-5zM24 22h4v1h-4zM2 23h5v1h-5zM13 23h5v1h-5zM25 23h4v1h-4zM2 24h6v1h-6zM12 24h6v1h-6zM24 24h6v1h-6zM2 25h3v1h-3zM7 25h2v1h-2zM11 25h8v1h-8zM23 25h2v1h-2zM27 25h2v1h-2zM3 26h2v1h-2zM7 26h7v1h-7zM16 26h5v1h-5zM22 26h3v1h-3zM27 26h2v1h-2zM4 27h23v1h-23z"/>
+      <path fill="#d0d0d0" d="M9 21h1v1h-1zM20 21h2v1h-2zM8 22h4v1h-4zM19 22h4v1h-4zM11 23h1v1h-1zM20 23h4v1h-4z"/>
+      <path fill="#909090" d="M5 25h2v1h-2zM25 25h2v1h-2zM5 26h2v1h-2zM25 26h2v1h-2z"/>
+  </g></g>
+  <g class="rule rule0"><text x="40" y="318"><tspan class="k">kinds</tspan> = [<tspan class="s">"document"</tspan>]</text><text x="40" y="338"><tspan class="k">destination</tspan> = <tspan class="s">"~/Documents"</tspan></text></g>
+  <g class="rule rule1"><text x="40" y="318"><tspan class="k">kinds</tspan> = [<tspan class="s">"video"</tspan>]</text><text x="40" y="338"><tspan class="k">actions</tspan> = [{ convert = { to = <tspan class="s">"mp4"</tspan>, original = <tspan class="s">"trash"</tspan> } }]</text><text x="40" y="358"><tspan class="k">destination</tspan> = <tspan class="s">"~/Videos"</tspan></text></g>
+  <g class="rule rule2"><text x="40" y="318"><tspan class="k">patterns</tspan> = [<tspan class="s">"*.url"</tspan>]</text><text x="40" y="338"><tspan class="k">actions</tspan> = [{ download = { audio_only = true, original = <tspan class="s">"trash"</tspan> } }, { convert = <tspan class="s">"mp3"</tspan> }]</text><text x="40" y="358"><tspan class="k">destination</tspan> = <tspan class="s">"~/Music"</tspan></text></g>
+  <g class="rule rule3"><text x="40" y="318"><tspan class="k">kinds</tspan> = [<tspan class="s">"archive"</tspan>]</text><text x="40" y="338"><tspan class="k">actions</tspan> = [{ extract = { to = <tspan class="s">"~/Unpacked"</tspan>, original = <tspan class="s">"trash"</tspan> } }]</text></g>
+</svg>
