@@ -3,6 +3,7 @@
 extend-exclude = ["Cargo.lock", "deny.toml", "CHANGELOG.md", "crates/rocas/assets"]
 
 [default.extend-words]
-# Windows shell constants such as FO_DELETE and FOF_ALLOWUNDO.
+# Windows shell constants such as FO_DELETE, FOF_ALLOWUNDO and NIN_SELECT.
 FO = "FO"
 FOF = "FOF"
+NIN = "NIN"

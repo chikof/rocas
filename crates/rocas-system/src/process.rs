@@ -383,6 +383,54 @@ fn runnable(path: &Path) -> Option<PathBuf> {
         .find(|candidate| is_file(candidate))
 }
 
+/// Adds the folders to PATH that the user's settings name and that were not
+/// there yet when this process, or the one that started it, began.
+#[cfg(windows)]
+pub fn refresh_path() {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
+
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
+    let (key, name) = (wide("Environment"), wide("Path"));
+    // The longest a variable can be.
+    let mut text = vec![0_u16; 32_767];
+    let mut size = u32::try_from(size_of_val(text.as_slice())).expect("it is 64 KiB");
+    // SAFETY: the names end in NUL and `size` is that of the buffer. Variables
+    // such as %USERPROFILE% in the value are filled in.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &raw mut size,
+        )
+    };
+    if status != 0 {
+        return;
+    }
+    let text = String::from_utf16_lossy(
+        text.split(|&unit| unit == 0)
+            .next()
+            .unwrap_or_default(),
+    );
+    let mut folders: Vec<PathBuf> =
+        env::split_paths(&env::var_os("PATH").unwrap_or_default()).collect();
+    for folder in env::split_paths(&text) {
+        if !folders.contains(&folder) {
+            folders.push(folder);
+        }
+    }
+    if let Ok(path) = env::join_paths(folders) {
+        // SAFETY: on Windows this is safe at any time.
+        unsafe { env::set_var("PATH", path) };
+    }
+}
+
+#[cfg(not(windows))]
+pub const fn refresh_path() {}
+
 /// `name` (`curl`, `tar`) as shipped with the OS: on Windows the one in
 /// System32, because Git and MSYS put incompatible ones first on PATH.
 pub fn system_tool(name: &str) -> PathBuf {

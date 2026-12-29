@@ -35,8 +35,17 @@ This one needs ffmpeg. More to copy: [save links as mp3](docs/recipes.md#save-li
 
 ## Get started
 
-1. Download rocas from [Releases](https://github.com/chikof/rocas/releases) and extract it. [Install rocas](docs/install.md) covers unsigned-binary warnings, ffmpeg and yt-dlp. For NixOS and Home Manager, see [Nix](docs/nix.md).
-2. Set it up and look before anything moves:
+**Windows.** Download and open [rocas-setup.exe](https://github.com/chikof/rocas/releases/latest/download/rocas-setup.exe). It is not signed, so Windows may warn: select **More info**, then **Run anyway**. Tick what rocas should sort, and it works from then on. Its icon next to the clock pauses it, switches rules and opens the settings.
+
+**macOS and Linux.**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/chikof/rocas/main/scripts/install.sh | sh
+```
+
+Then run `rocas settings`. [Install](docs/install.md) has the details, and [Nix](docs/nix.md) is for NixOS and Home Manager.
+
+Prefer the terminal?
 
 ```sh
 rocas --setup            # answer a few questions; writes rocas.toml
@@ -45,13 +54,13 @@ rocas apply --dry-run    # shows which files match, changes nothing
 rocas                    # watches until you stop it
 ```
 
-rocas handles files that appear while it runs. To sort the files that are already there, run `rocas apply` once. To start it when you log in, run `rocas --boot`.
+rocas handles files that appear while it runs. To sort the files that are already there, run `rocas apply` once. To start it when you log in, run `rocas autostart on`.
 
 ## Documentation
 
 | Page | What is in it |
 | ---- | ------------- |
-| [Install](docs/install.md) | Downloads, optional programs, Windows notes, updates |
+| [Install](docs/install.md) | The installer, the icon, optional programs, Windows notes, updates |
 | [Rules](docs/rules.md) | Every condition, action and placeholder |
 | [Recipes](docs/recipes.md) | Rules to copy |
 | [Settings and commands](docs/settings.md) | The config file, flags, environment variables, commands |

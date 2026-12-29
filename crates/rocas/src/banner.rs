@@ -86,7 +86,7 @@ fn changed_settings(config: &Config) -> Vec<String> {
     compare!(tools: ToolsConfig, ffmpeg, ffprobe, yt_dlp, curl, timeout);
     compare!(download: DownloadConfig, folder, max_size, max_height, args);
     compare!(misc: MiscConfig, check_for_updates, auto_update, log_level, log_file,
-        log_max_size_mb, log_keep_files, on_conflict, reload, state_dir, workers);
+        log_max_size_mb, log_keep_files, on_conflict, reload, state_dir, tray, workers);
     changed
 }
 

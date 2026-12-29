@@ -1,6 +1,6 @@
 # Builds the rocas binary using crane + fenix.
-# Called from flake.nix with: craneLib (pkgs is passed too, unused)
-{ craneLib, ... }:
+# Called from flake.nix with: craneLib 
+{ craneLib, pkgs, ... }:
 
 let
   # crane does not follow `version.workspace = true`.
@@ -9,7 +9,13 @@ let
   commonArgs = {
     pname = "rocas";
     inherit version;
-    src = craneLib.cleanCargoSource ../.;
+    # The settings page and the icon belong to the program too.
+    src = pkgs.lib.cleanSourceWith {
+      src = ../.;
+      filter =
+        path: type:
+        craneLib.filterCargoSources path type || builtins.match ".*/crates/.*\\.(html|ico|png)" path != null;
+    };
     strictDeps = true;
     # Self-update is off: nix manages updates, and it is most of the binary.
     cargoExtraArgs = "--locked --no-default-features";

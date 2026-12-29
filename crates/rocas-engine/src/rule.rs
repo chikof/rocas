@@ -217,7 +217,7 @@ impl Rule {
 }
 
 /// The name of a rule that was given none, made from its conditions.
-fn describe(rule: &RuleConfig) -> String {
+pub fn describe(rule: &RuleConfig) -> String {
     let kinds = rule
         .kinds
         .iter()

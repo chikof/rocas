@@ -155,3 +155,36 @@ jobs:
           }
           & target\release\rocas.exe check --config "$env:RUNNER_TEMP\rocas-smoke\config.toml"
           if ($LASTEXITCODE -ne 0) { throw "check exited with $LASTEXITCODE" }
+
+      # Installs it as a user would, then uses the icon, a rule and the settings.
+      - name: Build and try the installer
+        if: runner.os == 'Windows'
+        run: |
+          cargo build --release --locked -p rocas -p rocas-launcher
+          ./installer/build.ps1 -X64 target/release -Arm64 target/release
+          ./installer/test.ps1 -Setup target/installer/rocas-setup.exe -Pictures target/pictures
+
+      - name: Keep the pictures of the test
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-pictures
+          path: target/pictures
+          if-no-files-found: ignore
+
+  # The script people pipe into their shell, against the latest release.
+  install-script:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install rocas and run it
+        run: |
+          ROCAS_DIR="$RUNNER_TEMP/rocas bin" sh scripts/install.sh
+          "$RUNNER_TEMP/rocas bin/rocas" --version

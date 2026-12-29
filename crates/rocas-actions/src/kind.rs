@@ -18,6 +18,16 @@ pub enum Kind {
 }
 
 impl Kind {
+    pub const ALL: [Self; 7] = [
+        Self::Image,
+        Self::Video,
+        Self::Audio,
+        Self::Document,
+        Self::Archive,
+        Self::Installer,
+        Self::Link,
+    ];
+
     /// The name used in the config file.
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -80,16 +90,6 @@ mod tests {
 
     use super::*;
 
-    const ALL: [Kind; 7] = [
-        Kind::Image,
-        Kind::Video,
-        Kind::Audio,
-        Kind::Document,
-        Kind::Archive,
-        Kind::Installer,
-        Kind::Link,
-    ];
-
     #[test]
     fn the_last_extension_decides_in_any_case() {
         assert!(Kind::Image.contains(Path::new("/in/IMG_1.JPG")));
@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn no_extension_belongs_to_two_kinds() {
         let mut seen = HashSet::new();
-        for kind in ALL {
+        for kind in Kind::ALL {
             for ext in kind.extensions() {
                 assert!(seen.insert(ext), "{ext} is listed twice");
             }

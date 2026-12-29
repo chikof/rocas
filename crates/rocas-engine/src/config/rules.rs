@@ -15,6 +15,8 @@ use rocas_system::mover::OnConflict;
 pub struct RuleConfig {
     /// Shown in the log
     pub name: Option<String>,
+    /// `false` switches the rule off; it is on unless set
+    pub enabled: Option<bool>,
     /// Only files in these folders; they are watched as well
     pub folders: Vec<PathBuf>,
     /// Globs, any of which must match; case does not matter
@@ -37,4 +39,11 @@ pub struct RuleConfig {
     pub destination: Option<String>,
     /// Overrides `misc.on_conflict` for this rule
     pub on_conflict: Option<OnConflict>,
+}
+
+impl RuleConfig {
+    /// Whether the rule takes part at all.
+    pub fn is_on(&self) -> bool {
+        self.enabled != Some(false)
+    }
 }

@@ -27,6 +27,7 @@ use rocas_actions::Failure;
 use rocas_system::{paths, signals};
 
 use self::jobs::{Jobs, unhandled};
+pub use self::msg::Control;
 use self::msg::{Msg, new_fs, new_pool};
 use self::reload::{ConfigFile, log_warnings, settings};
 use self::roots::{Scope, scan, spellings};
@@ -83,6 +84,8 @@ struct Engine {
     started: SystemTime,
     /// The updated program to restart into once there is nothing to do.
     restart: Option<PathBuf>,
+    /// No rule is started; files only pile up in the tracker.
+    paused: bool,
 }
 
 impl Engine {
@@ -149,9 +152,26 @@ impl Engine {
         }
     }
 
+    /// When the next file is due; never during a pause.
+    fn next_file(&self) -> Option<Instant> {
+        if self.paused { None } else { self.tracker.next_deadline() }
+    }
+
+    fn pause(&mut self, on: bool) {
+        if self.paused == on {
+            return;
+        }
+        self.paused = on;
+        if on {
+            log::info!("Paused");
+        } else {
+            log::info!("Going on");
+            self.tracker.resume(Instant::now());
+        }
+    }
+
     fn next_deadline(&self) -> Option<Instant> {
-        self.tracker
-            .next_deadline()
+        self.next_file()
             .into_iter()
             .chain(self.reload_at)
             .chain(self.retry_at)
@@ -193,6 +213,9 @@ impl Engine {
                 }
             }
         }
+        if self.paused {
+            return;
+        }
         for file in self.tracker.advance(now, &FsProbe) {
             if self
                 .jobs
@@ -226,6 +249,13 @@ impl Engine {
                     Msg::Placing { job, folder } => self.jobs.placing(&job, folder),
                     Msg::Placed { job, left, current } => self.on_placed(&job, &left, &current),
                     Msg::Restart(exe) => self.restart = Some(exe),
+                    Msg::Pause(on) => self.pause(on),
+                    Msg::Reload => {
+                        // Otherwise the watch reports the change.
+                        if !self.config.misc.reload {
+                            self.reload();
+                        }
+                    },
                     Msg::Quit => {
                         log::info!("Stopping rocas");
                         break 'events None;
@@ -233,8 +263,10 @@ impl Engine {
                 }
             }
             self.tick();
-            // Files that are settling would be lost to the new process.
+            // Files that are settling would be lost to the new process, and
+            // so would a pause.
             if self.restart.is_some()
+                && !self.paused
                 && self.jobs.running.is_empty()
                 && self.tracker.next_deadline().is_none()
             {
@@ -270,12 +302,11 @@ pub struct Started<'a> {
     pub plan: &'a Plan,
     /// The folders that could be watched.
     pub watched: &'a [PathBuf],
-    /// Asks the daemon to stop for the program at the given path.
-    pub hand_over: Box<dyn FnOnce(PathBuf) + Send>,
+    pub control: Control,
 }
 
 /// Runs the daemon until it is asked to stop. Returns the program that is to
-/// take over, if [`Started::hand_over`] was called; the lock is free by then.
+/// take over, if [`Control::restart`] was called; the lock is free by then.
 ///
 /// `loader` re-reads the configuration whenever the config file changes;
 /// `misc.reload = false` turns that off. `started` is called once, when the
@@ -341,6 +372,7 @@ pub fn run(
         events_lost: false,
         started: SystemTime::now(),
         restart: None,
+        paused: false,
     };
 
     engine.protect_own();
@@ -356,15 +388,68 @@ pub fn run(
         .iter()
         .map(|root| root.path.clone())
         .collect();
-    let restart = engine.tx.clone();
+    let control = Control(engine.tx.clone());
     started(Started {
         config: &engine.config,
         plan: engine.tracker.plan(),
         watched: &watched,
-        hand_over: Box::new(move |exe| {
-            let _ = restart.send(Msg::Restart(exe));
-        }),
+        control,
     });
     log_warnings(engine.tracker.plan());
     Ok(engine.serve(&rx))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsString;
+    use std::{fs, thread};
+
+    use super::testing::Temp;
+    use super::*;
+    use crate::config;
+
+    #[test]
+    fn a_pause_holds_files_back_and_loses_none() {
+        let temp = Temp::new();
+        let folder = |name: &str| {
+            let path = temp.0.join(name);
+            fs::create_dir_all(&path).unwrap();
+            path
+        };
+        let (inbox, done, state) = (folder("in"), folder("done"), folder("state"));
+        let text = format!(
+            "[watcher]\nwatch_paths = ['{}']\nsettle_ms = 50\n[misc]\nreload = false\nstate_dir = \
+             '{}'\n[[rules]]\npatterns = ['*.pdf']\ndestination = '{}'\n",
+            inbox.display(),
+            state.display(),
+            done.display()
+        );
+        let config: Config = forgeconf::from_str(&text, forgeconf::FileFormat::Toml).unwrap();
+        let plan = Plan::compile(&config).unwrap();
+        let loader = config::loader(vec![OsString::from("rocas")]);
+        let user = |control: Control| {
+            control.pause(true);
+            // The daemon has read that before it can see the file.
+            thread::sleep(Duration::from_millis(200));
+            fs::write(inbox.join("a.pdf"), "x").unwrap();
+            thread::sleep(Duration::from_secs(1));
+            let held = inbox.join("a.pdf").exists();
+            control.pause(false);
+            let deadline = Instant::now() + Duration::from_secs(20);
+            while !done.join("a.pdf").exists() && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(20));
+            }
+            control.quit();
+            held
+        };
+        thread::scope(|scope| {
+            let mut held = None;
+            let next = run(config, plan, loader, |daemon| {
+                held = Some(scope.spawn(move || user(daemon.control)));
+            });
+            assert_eq!(next.unwrap(), None);
+            assert!(held.unwrap().join().unwrap(), "the file was moved during the pause");
+        });
+        assert!(done.join("a.pdf").exists());
+    }
 }
