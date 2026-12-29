@@ -31,13 +31,14 @@ OutputBaseFilename=rocas-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; What was chosen the last time may have been changed in rocas since.
+; What was chosen the last time may have been changed in rocas since; an
+; update does not ask for starting at sign-in again.
 UsePreviousTasks=no
 ; Rocas is asked to stop below; Windows could only kill it.
 CloseApplications=no
 
 [Tasks]
-Name: "autostart"; Description: "Start Rocas when I sign in"; Flags: checkedonce
+Name: "autostart"; Description: "Start Rocas when I sign in"; Check: NewInstall
 Name: "ffmpeg"; Description: "ffmpeg, to convert videos, music and pictures (large download)"; GroupDescription: "Also install these free programs:"; Flags: unchecked; Check: HasWinget
 Name: "ytdlp"; Description: "yt-dlp, to download from video and music sites"; GroupDescription: "Also install these free programs:"; Flags: unchecked; Check: HasWinget
 
@@ -59,6 +60,8 @@ Filename: "{app}\rocasw.exe"; Description: "Choose what Rocas sorts"; Flags: pos
 
 [UninstallRun]
 Filename: "{app}\rocas.exe"; Parameters: "quit"; Flags: runhidden; RunOnceId: "quit"
+; The settings window is a rocas.exe too.
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM rocas.exe"; Flags: runhidden; RunOnceId: "kill"
 Filename: "{app}\rocas.exe"; Parameters: "autostart off"; Flags: runhidden; RunOnceId: "autostart"
 
 [UninstallDelete]
@@ -71,6 +74,11 @@ begin
   Result := FileExists(ExpandConstant('{localappdata}\Microsoft\WindowsApps\winget.exe'));
 end;
 
+function NewInstall: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{localappdata}\Programs\Rocas\unins000.exe'));
+end;
+
 { An older Rocas has to end before its program can be replaced. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -80,4 +88,8 @@ begin
   if FileExists(ExpandConstant('{app}\rocas.exe')) then
     if not Exec(ExpandConstant('{app}\rocas.exe'), 'quit', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
       Result := 'Rocas is still busy with a file. Quit it with the icon next to the clock, then try again.';
+  { What is left: an open settings window, and a rocas before 3.1 from another
+    folder, which cannot be asked and would go on with the old rules. }
+  if Result = '' then
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM rocas.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;

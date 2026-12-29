@@ -48,8 +48,18 @@ main() {
   # Beside the old one first: a running program can be replaced, not written.
   cp "$work/rocas" "$folder/.rocas-new"
   chmod 755 "$folder/.rocas-new"
+  version="$("$folder/.rocas-new" --version)" || {
+    rm -f "$folder/.rocas-new"
+    fail "this build does not run on your system; the installed rocas, if any, is unchanged"
+  }
   mv -f "$folder/.rocas-new" "$folder/rocas"
-  echo "Installed $("$folder/rocas" --version) in $folder"
+  echo "Installed $version in $folder"
+
+  # The old one would go on with the old program. 3.0.0 knows no 'quit'.
+  if [ "$version" != "rocas 3.0.0" ]; then
+    stopped="$("$folder/rocas" quit)" || echo "A running rocas could not be stopped. Stop it yourself."
+    [ -z "$stopped" ] || echo "The rocas that was running has been stopped. Start it again in the settings."
+  fi
 
   case ":$PATH:" in
     *":$folder:"*) echo "Next: rocas settings" ;;

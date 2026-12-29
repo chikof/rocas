@@ -197,6 +197,7 @@ fn quit_ends_the_running_rocas() {
     let mut daemon = sandbox.start();
     let output = finish(sandbox.rocas().arg("quit"));
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "rocas stopped");
     wait_until("the daemon to end", || !daemon.is_running());
     daemon.wait_for_log("Stopping rocas");
     // Nobody left to stop is fine, and so is a config file with a mistake.

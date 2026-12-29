@@ -1,5 +1,6 @@
 //! Starting and ending the daemon from another rocas.
 
+use std::io::Write as _;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -47,5 +48,7 @@ pub fn quit(state_dir: &Path) -> Result<(), AppError> {
         }
         thread::sleep(Duration::from_millis(50));
     }
+    // The install script looks for this.
+    let _ = writeln!(io::stdout(), "rocas stopped");
     Ok(())
 }
