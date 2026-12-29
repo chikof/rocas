@@ -310,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "rocas"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "crossterm",
  "dirs",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "rocas-actions"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "dirs",
  "forgeconf",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "rocas-engine"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "dirs",
  "forgeconf",
@@ -348,14 +348,14 @@ dependencies = [
 
 [[package]]
 name = "rocas-launcher"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "rocas-system",
 ]
 
 [[package]]
 name = "rocas-system"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "dirs",
  "forgeconf",

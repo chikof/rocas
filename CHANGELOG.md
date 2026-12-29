@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.1.0] - 2026-12-29
+
+### Bug Fixes
+- Keep every comment and option when the settings window saves
+
+- Stop an older or open rocas before installing over it
+
+- Show the logo as the icon of the settings window
+
+
+### Features
+- A Windows installer, a tray icon and a settings window
+
+
 ## [3.0.0] - 2026-12-29
 
 ### Features
