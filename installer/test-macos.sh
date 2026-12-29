@@ -85,8 +85,12 @@ await "it goes on after the pause" test -e "$box/out/two.txt"
 choose "Settings"
 settings() { pgrep -f "rocas.* settings" >/dev/null; }
 await "the menu opens the settings" settings
-sleep 8
-screencapture -x "$pictures/settings.png"
+# The title is that of the page, so it has loaded.
+page() {
+  screencapture -x "$pictures/settings.png"
+  osascript -e 'tell application "System Events" to get name of every window of (every process whose visible is true)' | tee "$pictures/windows.txt" | grep -q "Rocas settings"
+}
+await "the browser shows the settings" page
 choose "Rules" "Texts"
 await "the menu switches a rule off" grep -q "enabled = false" "$config"
 choose "Quit"
