@@ -35,6 +35,7 @@ sort_commits = "oldest"
 
 commit_parsers = [
   { message = "^chore\\(release\\)", skip = true },
+  { message = "^(chore|fix)\\(deps\\)", group = "Dependencies" },
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Bug Fixes" },
   { message = "^chore", group = "Chores" },
